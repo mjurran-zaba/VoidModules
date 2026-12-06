@@ -147,6 +147,8 @@ async function getTrackStreamUrl(trackId, quality, context) {
       request_sig: md5('trackgetFileUrlformat_id' + format + 'intentstreamtrack_id' + id + timestamp + config.appSecret),
     };
   });
+  // Reject an explicit upstream identity mismatch before returning a playable URL.
+  if (value.track_id != null && String(value.track_id) !== id) throw new Error('Qobuz returned a different track');
   if (value.sample === true) throw new Error('Qobuz returned a preview instead of the full track');
   const url = typeof value.url === 'string' ? value.url : '';
   if (!/^https?:\/\//.test(url)) throw new Error('Qobuz returned no stream URL');

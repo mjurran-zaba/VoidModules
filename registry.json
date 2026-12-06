@@ -4,21 +4,21 @@
     "rule_2": "Be honest in everything",
     "rule_3": "Be meticulous in everything",
     "rule_4": "Dont replace or delete code, coment and explain what and why, the write your change below",
-    "explanation": "Plugin update: LRCLIB identity/format checks; Spotify metadata hardening and clean Canvas miss (video unimplemented); experimental BetterLyrics motion artwork adapter. Package hashes match final artifacts. Android UAT and attribution/provenance review remain pending."
+    "explanation": "Audio guard update: reject explicit upstream track-ID mismatches in TIDAL/Qobuz/JioSaavn; validate requested TIDAL track ID. Package versions and hashes synchronized. Synthetic regression tests passed; subscriber-account live playback not tested. Existing experimental Canvas limitations remain."
   },
   "name": "VoidModules",
   "version": 2,
-  "updated_at": "2026-12-06T22:45:03Z",
+  "updated_at": "2026-12-06T23:16:44Z",
   "extensions": [
     {
       "id": "moe.rukamori.provider.tidal",
       "name": "tidal",
       "display_name": "TIDAL",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "morieattonkatsu",
       "description": "Plays songs from TIDAL with your own TIDAL subscription. Supports FLAC lossless, Hi-Res FLAC through DASH, and AAC. Provide a static access token from your TIDAL account; when it expires, replace it in the module settings. Protected (DRM) and encrypted streams are not played, and previews are never returned as full tracks.",
       "download_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/dist/tidal.arch",
-      "sha256": "26617c821b636cdeb6e80b72e779fa3b5daf15cc72d241202881f81dd7d08e64",
+      "sha256": "e74027de2dd2ed8a94179f03796ac651c6f9d239be9c74f7885dcce0020d9272",
       "icon_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/icon/tidal.png",
       "category": "download",
       "tags": [
@@ -40,17 +40,17 @@
         "getTrackStreamUrl"
       ],
       "downloads": 0,
-      "updated_at": "2026-11-03T00:00:00Z"
+      "updated_at": "2026-12-06T23:16:44Z"
     },
     {
       "id": "moe.rukamori.provider.qobuz",
       "name": "qobuz",
       "display_name": "Qobuz",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "morieattonkatsu",
       "description": "Plays songs from Qobuz with your own Qobuz streaming subscription. Supports FLAC from CD quality up to 24-bit/192 kHz, and MP3 320 kbps. Sign in with a user auth token, or with your email and password. Requests are signed with the app ID and app secret you provide. Previews are never returned as full tracks.",
       "download_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/dist/qobuz.arch",
-      "sha256": "b3bbd486ba3040a9b40f74217b14723612aef5c05fcad27cbe71c39a4d004b78",
+      "sha256": "82057f3d97c339c1d8c6db8ea8a0e55ce7ec43bf610c6952d31abadf15be489d",
       "icon_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/icon/qobuz.png",
       "category": "download",
       "tags": [
@@ -72,17 +72,17 @@
         "getTrackStreamUrl"
       ],
       "downloads": 0,
-      "updated_at": "2026-11-03T00:00:00Z"
+      "updated_at": "2026-12-06T23:16:44Z"
     },
     {
       "id": "moe.rukamori.provider.jiosaavn",
       "name": "jiosaavn",
       "display_name": "JioSaavn",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "morieattonkatsu",
       "description": "Plays songs from the JioSaavn catalog using the public JioSaavn web player API. Streams are AAC in MP4, at up to 320 kbps when JioSaavn offers that encoding for the track, otherwise 96 kbps. No account is required. Catalog coverage is strongest for Indian music.",
       "download_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/dist/jiosaavn.arch",
-      "sha256": "745f122d761b8dcf117d885f246a28f8ee4274a70edbdf64651de9b59161f55a",
+      "sha256": "92652462ca6ba8379823ad2825cc5d28ed70d98ad63a928cab91ce3afc5eb4a6",
       "icon_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/icon/jiosaavn.png",
       "category": "download",
       "tags": [
@@ -99,7 +99,7 @@
         "getTrackStreamUrl"
       ],
       "downloads": 0,
-      "updated_at": "2026-11-03T00:00:00Z"
+      "updated_at": "2026-12-06T23:16:44Z"
     },
     {
       "id": "moe.rukamori.provider.lrclib",

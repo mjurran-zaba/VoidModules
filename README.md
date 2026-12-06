@@ -33,6 +33,8 @@ the module's raw `.arch` URL, or download the package and use **Import file**.
 
 ## Current plugin update — 7 December 2026
 
+- **TIDAL 1.1.1, Qobuz 1.0.1, JioSaavn 1.0.1:** reject explicit upstream track-ID mismatches; TIDAL also rejects malformed requested IDs before network access. Defensive checks verified with synthetic responses, not subscription-account live playback. No core/login/quality redesign.
+
 - **LRCLIB 1.0.1:** stricter recording/title/artist/duration matching and LRC validation. Conservative matching can reduce coverage for aliases/collaborations.
 - **Spotify 1.0.1:** metadata matching/token handling improved. **Spotify video Canvas is not implemented**; its Canvas capability returns a clean no-result without network requests.
 - **BetterLyrics Motion Artwork 0.1.0 (Experimental):** optional album motion artwork, not necessarily track-specific Canvas. May duplicate native coverage. Configure a two-letter storefront (default `us`). No Android playback/UAT pass is claimed; attribution/provenance review remains pending. Do not treat as stable.

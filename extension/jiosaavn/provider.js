@@ -61,6 +61,7 @@ async function getTrackStreamUrl(trackId, quality) {
   const id = String(trackId);
   const details = await call('song.getDetails', {pids: id});
   const song = (Array.isArray(details?.songs) ? details.songs : []).find(item => item?.id === id) ?? details?.[id];
+  if (song?.id != null && String(song.id) !== id) throw new Error('JioSaavn returned a different track');
   const info = song?.more_info;
   const encrypted = info?.encrypted_media_url;
   if (typeof encrypted !== 'string' || !encrypted) throw new Error('JioSaavn has no stream for this track');

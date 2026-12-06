@@ -109,11 +109,14 @@ function mimeType(value) {
 }
 
 async function getTrackStreamUrl(trackId, quality, context) {
+  // Validate identifiers before any account/network request.
+  if (!/^\d+$/.test(String(trackId))) throw new Error('Invalid TIDAL track ID');
   const requested = QUALITIES.includes(quality) ? quality : 'LOSSLESS';
   const id = encodeURIComponent(String(trackId));
   const {url: source, data: info} = await api(context, '/tracks/' + id + '/playbackinfopostpaywall',
     {audioquality: requested, playbackmode: 'STREAM', assetpresentation: 'FULL'});
   if (!info || typeof info.manifest !== 'string') throw new Error('TIDAL returned no playback manifest');
+  if (info.trackId != null && String(info.trackId) !== String(trackId)) throw new Error('TIDAL returned a different track');
   if (info.assetPresentation && info.assetPresentation !== 'FULL') throw new Error('TIDAL returned a preview instead of the full track');
   const actual = typeof info.audioQuality === 'string' && info.audioQuality ? info.audioQuality : requested;
   const manifest = decodeBase64(info.manifest);

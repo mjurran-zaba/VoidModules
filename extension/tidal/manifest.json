@@ -8,16 +8,31 @@
     "name": "TIDAL",
     "displayName": "TIDAL",
     "icon": "icon.png",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "author": "morieattonkatsu",
     "description": "Plays songs from TIDAL with your own TIDAL subscription. Supports FLAC lossless, Hi-Res FLAC through DASH, and AAC. Provide a static access token from your TIDAL account; when it expires, replace it in the module settings. Protected (DRM) and encrypted streams are not played, and previews are never returned as full tracks.",
     "homepage": "https://miuka.moe",
     "repository": "https://github.com/rukamori/ArchiveTuneModules",
     "license": "GPL-3.0",
-    "type": ["audio_provider"],
-    "requiredRuntimeFeatures": ["fetch@1", "settings@1", "streamResolution@1", "qualityOptions@1"],
-    "labels": ["FLAC", "Hi-Res", "Lossless", "Subscription"],
-    "capabilities": ["searchTracks", "getTrackStreamUrl"],
+    "type": [
+      "audio_provider"
+    ],
+    "requiredRuntimeFeatures": [
+      "fetch@1",
+      "settings@1",
+      "streamResolution@1",
+      "qualityOptions@1"
+    ],
+    "labels": [
+      "FLAC",
+      "Hi-Res",
+      "Lossless",
+      "Subscription"
+    ],
+    "capabilities": [
+      "searchTracks",
+      "getTrackStreamUrl"
+    ],
     "settings": {
       "accessToken": {
         "type": "password",
@@ -38,25 +53,25 @@
     "qualityOptions": [
       {
         "id": "HI_RES_LOSSLESS",
-        "label": "Max · Hi-Res FLAC",
+        "label": "Max \u00b7 Hi-Res FLAC",
         "description": "Up to 24-bit/192 kHz FLAC delivered through DASH. TIDAL returns lossless when a track or client has no Hi-Res version.",
         "kind": "lossless"
       },
       {
         "id": "LOSSLESS",
-        "label": "High · FLAC 16-bit/44.1 kHz",
+        "label": "High \u00b7 FLAC 16-bit/44.1 kHz",
         "description": "CD-quality FLAC as a single file.",
         "kind": "lossless"
       },
       {
         "id": "HIGH",
-        "label": "Low · AAC 320 kbps",
+        "label": "Low \u00b7 AAC 320 kbps",
         "description": "AAC at 320 kbps.",
         "kind": "lossy"
       },
       {
         "id": "LOW",
-        "label": "Data saver · AAC 96 kbps",
+        "label": "Data saver \u00b7 AAC 96 kbps",
         "description": "AAC at 96 kbps to reduce data usage.",
         "kind": "lossy"
       }

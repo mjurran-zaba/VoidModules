@@ -8,16 +8,31 @@
     "name": "Qobuz",
     "displayName": "Qobuz",
     "icon": "icon.png",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "author": "morieattonkatsu",
     "description": "Plays songs from Qobuz with your own Qobuz streaming subscription. Supports FLAC from CD quality up to 24-bit/192 kHz, and MP3 320 kbps. Sign in with a user auth token, or with your email and password. Requests are signed with the app ID and app secret you provide. Previews are never returned as full tracks.",
     "homepage": "https://miuka.moe",
     "repository": "https://github.com/rukamori/ArchiveTuneModules",
     "license": "GPL-3.0",
-    "type": ["audio_provider"],
-    "requiredRuntimeFeatures": ["fetch@1", "settings@1", "streamResolution@1", "qualityOptions@1"],
-    "labels": ["FLAC", "Hi-Res", "Lossless", "Subscription"],
-    "capabilities": ["searchTracks", "getTrackStreamUrl"],
+    "type": [
+      "audio_provider"
+    ],
+    "requiredRuntimeFeatures": [
+      "fetch@1",
+      "settings@1",
+      "streamResolution@1",
+      "qualityOptions@1"
+    ],
+    "labels": [
+      "FLAC",
+      "Hi-Res",
+      "Lossless",
+      "Subscription"
+    ],
+    "capabilities": [
+      "searchTracks",
+      "getTrackStreamUrl"
+    ],
     "settings": {
       "appId": {
         "type": "text",
@@ -60,25 +75,25 @@
     "qualityOptions": [
       {
         "id": 27,
-        "label": "Hi-Res · FLAC up to 24-bit/192 kHz",
+        "label": "Hi-Res \u00b7 FLAC up to 24-bit/192 kHz",
         "description": "Highest available resolution. Qobuz serves a lower resolution when the track or plan does not include it.",
         "kind": "lossless"
       },
       {
         "id": 7,
-        "label": "Hi-Res · FLAC up to 24-bit/96 kHz",
+        "label": "Hi-Res \u00b7 FLAC up to 24-bit/96 kHz",
         "description": "Hi-Res capped at 96 kHz to reduce data usage.",
         "kind": "lossless"
       },
       {
         "id": 6,
-        "label": "CD · FLAC 16-bit/44.1 kHz",
+        "label": "CD \u00b7 FLAC 16-bit/44.1 kHz",
         "description": "CD-quality lossless FLAC.",
         "kind": "lossless"
       },
       {
         "id": 5,
-        "label": "MP3 · 320 kbps",
+        "label": "MP3 \u00b7 320 kbps",
         "description": "MP3 at 320 kbps to reduce data usage.",
         "kind": "lossy"
       }
