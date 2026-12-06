@@ -9,15 +9,26 @@
     "name": "lrclib",
     "displayName": "LRCLIB",
     "icon": "icon.png",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "author": "mjurran-zaba",
-    "description": "Provides millisecond-precise time-synchronized (.lrc) and plain text lyrics from the open-source LRCLIB database. Millions of global songs supported with no account or API key required.",
+    "description": "Synced LRC and plain lyrics from LRCLIB. Conservative title/artist matching and 5-second duration tolerance; live/remix/remaster identity is preserved. No account required. Device validation pending.",
     "homepage": "https://lrclib.net",
     "repository": "https://github.com/mjurran-zaba/VoidModules",
     "license": "MIT",
-    "type": ["lyrics_provider"],
-    "requiredRuntimeFeatures": ["fetch@1", "settings@1"],
-    "labels": ["Lyrics", "Synced LRC", "Free"],
-    "capabilities": ["getLyrics"]
+    "type": [
+      "lyrics_provider"
+    ],
+    "requiredRuntimeFeatures": [
+      "fetch@1",
+      "settings@1"
+    ],
+    "labels": [
+      "Lyrics",
+      "Synced LRC",
+      "Free"
+    ],
+    "capabilities": [
+      "getLyrics"
+    ]
   }
 }

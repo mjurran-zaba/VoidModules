@@ -31,6 +31,18 @@ updated explicitly, and its package must match the `sha256` listed in
 To install a single module without the catalog, use **Add module URL** with
 the module's raw `.arch` URL, or download the package and use **Import file**.
 
+## Current plugin update — 7 December 2026
+
+- **LRCLIB 1.0.1:** stricter recording/title/artist/duration matching and LRC validation. Conservative matching can reduce coverage for aliases/collaborations.
+- **Spotify 1.0.1:** metadata matching/token handling improved. **Spotify video Canvas is not implemented**; its Canvas capability returns a clean no-result without network requests.
+- **BetterLyrics Motion Artwork 0.1.0 (Experimental):** optional album motion artwork, not necessarily track-specific Canvas. May duplicate native coverage. Configure a two-letter storefront (default `us`). No Android playback/UAT pass is claimed; attribution/provenance review remains pending. Do not treat as stable.
+
+Refresh the catalog, then explicitly update existing modules or install the new experimental entry. A catalog refresh alone does not replace installed packages. File-imported modules may need explicit replacement because their origin differs from catalog installations; avoid duplicate active providers. Do not clear app data.
+
+Back up your prior module version/settings before testing. Disable the experimental module if playback regresses. The pre-update LRCLIB package can be recovered from Git history at `d2e2f571e9019d1aedb0d53ef0c48b27b8b35b65` (`dist/lrclib.arch`); do not assume it matches every user's prior installation.
+
+Requests to enabled services send lookup metadata and expose the requesting network IP. No cookies/keys are bundled. Core VoidTune and Kotlin lyrics libraries are unchanged.
+
 ## Available modules
 
 | Module | Quality | Account |
@@ -70,6 +82,8 @@ the module's raw `.arch` URL, or download the package and use **Import file**.
 
 | Module | Type | Quality / Features | Account |
 | --- | --- | --- | --- |
+| **BetterLyrics Motion Artwork (Experimental)** | Canvas Provider | Album motion artwork; coverage varies; device UAT pending | Free endpoint / No bundled credentials |
+| **Spotify** | Metadata Provider | Metadata; video Canvas unavailable | Token access may require own session |
 | **LRCLIB** | Lyrics Provider | Millisecond-synced (`.lrc`) & plain lyrics | Free / No account |
 | **JioSaavn** | Audio Provider | AAC up to 320 kbps | Free / No account |
 | **TIDAL** | Audio Provider | FLAC, Hi-Res FLAC (DASH), AAC | TIDAL subscription |

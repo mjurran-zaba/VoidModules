@@ -4,11 +4,11 @@
     "rule_2": "Be honest in everything",
     "rule_3": "Be meticulous in everything",
     "rule_4": "Dont replace or delete code, coment and explain what and why, the write your change below",
-    "explanation": "Audited and synchronized SHA-256 package hashes across all modules to match dist/ builds. Fixed Spotify capability mismatch in provider.js to resolve QuickJsException during install."
+    "explanation": "Plugin update: LRCLIB identity/format checks; Spotify metadata hardening and clean Canvas miss (video unimplemented); experimental BetterLyrics motion artwork adapter. Package hashes match final artifacts. Android UAT and attribution/provenance review remain pending."
   },
   "name": "VoidModules",
   "version": 2,
-  "updated_at": "2026-11-25T00:00:00Z",
+  "updated_at": "2026-12-06T22:45:03Z",
   "extensions": [
     {
       "id": "moe.rukamori.provider.tidal",
@@ -105,11 +105,11 @@
       "id": "moe.rukamori.provider.lrclib",
       "name": "lrclib",
       "display_name": "LRCLIB",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "mjurran-zaba",
-      "description": "Provides millisecond-precise time-synchronized (.lrc) and plain text lyrics from the open-source LRCLIB database. Millions of global songs supported with no account or API key required.",
+      "description": "Synced LRC and plain lyrics from LRCLIB. Conservative title/artist matching and 5-second duration tolerance; live/remix/remaster identity is preserved. No account required. Device validation pending.",
       "download_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/dist/lrclib.arch",
-      "sha256": "3f817a769d3e462142891cc567a1930bbaddd32c96ef104a614baffb2cf63440",
+      "sha256": "93acd5db8603ed08b185d78fe671ed41311d1c55078565ed3ebf81d0afde4884",
       "icon_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/icon/lrclib.png",
       "category": "lyrics",
       "tags": [
@@ -128,17 +128,17 @@
         "getLyrics"
       ],
       "downloads": 0,
-      "updated_at": "2026-11-25T00:00:00Z"
+      "updated_at": "2026-12-06T22:45:03Z"
     },
     {
       "id": "moe.voidtune.provider.spotify",
       "name": "spotify",
       "display_name": "Spotify",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "mjurran-zaba & sonic-liberation",
-      "description": "Provides Spotify track search, comprehensive album metadata, and vertical Canvas video animation loops decoupled from the core application.",
+      "description": "Spotify track metadata via the web player endpoint. Requires working token access. Canvas is currently unavailable and returns no result; no video support is claimed. Candidate build, device verification pending.",
       "download_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/dist/spotify.arch",
-      "sha256": "cbafc08276ea948e3e4cdcea5cf10592917eac00c902838675a4af3d8db1019e",
+      "sha256": "fa82160fe49574553f766bd096c480198e08c4027f7db231874a222860b507c7",
       "icon_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/icon/spotify.png",
       "category": "metadata",
       "tags": [
@@ -150,14 +150,41 @@
       "labels": [
         "Spotify",
         "Metadata",
-        "Canvas"
+        "Canvas",
+        "Backup"
       ],
       "capabilities": [
         "getTrackMetadata",
         "getCanvas"
       ],
       "downloads": 0,
-      "updated_at": "2026-11-25T00:00:00Z"
+      "updated_at": "2026-12-06T22:45:03Z"
+    },
+    {
+      "id": "moe.voidtune.provider.betterlyrics-canvas",
+      "name": "betterlyrics-canvas",
+      "display_name": "BetterLyrics Motion Artwork (Experimental)",
+      "author": "VoidModules contributors",
+      "download_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/dist/betterlyrics-canvas.arch",
+      "icon_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/icon/betterlyrics-canvas.png",
+      "category": "canvas",
+      "tags": [
+        "canvas",
+        "motion-artwork",
+        "experimental"
+      ],
+      "downloads": 0,
+      "version": "0.1.0",
+      "description": "Candidate adapter for album motion artwork via artwork.boidu.dev. May duplicate built-in coverage. Returns no result for static-only artwork. Device verification pending.",
+      "capabilities": [
+        "getCanvas"
+      ],
+      "labels": [
+        "Motion Artwork",
+        "Experimental"
+      ],
+      "updated_at": "2026-12-06T22:45:03Z",
+      "sha256": "156a6f7ebc457ba7ad5228a4f75b131801fed92fb1a5090d37fe74ec66e748c7"
     }
   ]
 }

@@ -1,0 +1,55 @@
+"""Optional offline probe: pip install quickjs; python tests/quickjs_probe.py PATH_TO_VOIDTUNE.
+Uses actual module-host.js, mocked native transport, and Python quickjs engine.
+Does not prove Android binding/engine-version/network/playback compatibility.
+"""
+import base64
+import json
+from pathlib import Path
+import sys
+import quickjs
+
+root = Path(__file__).resolve().parents[1]
+host = Path(sys.argv[1]) / 'modules/src/main/assets/module-host.js'
+cases = [
+    ('lrclib', 'getLyrics', {'id': 1, 'trackName': 'Song', 'artistName': 'Artist',
+                           'duration': 180, 'syncedLyrics': '[00:01.00]Hello'}, True),
+    ('lrclib', 'getLyrics', {'id': 1, 'trackName': 'Wrong', 'artistName': 'Artist',
+                           'duration': 500, 'syncedLyrics': '[00:01.00]Wrong'}, False),
+    ('betterlyrics-canvas', 'getCanvas', {'name': 'Song', 'artist': 'Artist',
+                                        'videoUrl': 'https://example.invalid/v.mp4'}, True),
+    ('betterlyrics-canvas', 'getCanvas', {'name': 'Song', 'artist': 'Artist',
+                                        'static': 'https://example.invalid/art.jpg'}, False),
+]
+for name, capability, payload, expected in cases:
+    context = quickjs.Context()
+    calls = []
+
+    def transport(request):
+        value = json.loads(request)
+        calls.append(value)
+        response = payload
+        if name == 'lrclib' and '/search?' in value['url']:
+            response = [payload]
+        text = json.dumps(response)
+        return json.dumps({'ok': True, 'status': 200, 'url': value['url'],
+                           'headers': {}, 'text': text,
+                           'base64': base64.b64encode(text.encode()).decode()})
+
+    context.add_callable('__transport', transport)
+    context.eval('globalThis.__moduleFetch=async request=>__transport(request);')
+    context.eval(host.read_text())
+    context.eval('var module={exports:{}};var answer;var failure;')
+    context.eval((root / 'extension' / name / 'provider.js').read_text())
+    context.eval('module.exports.' + capability +
+                 '({title:"Song",artists:["Artist"],duration:180})'
+                 '.then(x=>answer=JSON.stringify(x)).catch(e=>failure=String(e));')
+    for _ in range(200):
+        if not context.execute_pending_job():
+            break
+    assert context.eval('failure') is None, context.eval('failure')
+    serialized = context.eval('answer')
+    assert serialized is not None, 'Promise did not settle'
+    assert (json.loads(serialized) is not None) == expected
+    assert len(calls) <= 3
+    print('PASS', name, 'expected_result=' + str(expected), 'requests=' + str(len(calls)))
+print('PASS: full host JavaScript shim + mocked native transport in local QuickJS. Not Android UAT.')

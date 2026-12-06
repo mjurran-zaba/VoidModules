@@ -5,7 +5,8 @@
 
 /**
  * Spotify Decoupled Provider for VoidModules (VoidTune)
- * Implements searchTracks, getTrackMetadata, and getCanvas.
+ * Metadata candidate using internal searchTracks. getCanvas is a safe no-result
+ * placeholder for existing capability compatibility, not implemented video support.
  * Operates on lightweight QuickJS without heavy KMP runtimes.
  */
 
@@ -16,6 +17,7 @@ const WEB_USER_AGENT = 'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (K
 
 let cachedToken = null;
 let tokenExpiresAt = 0;
+let cachedCredential = null;
 
 function setting(context, key) {
   const value = context?.settings?.[key]?.value ?? context?.settings?.[key];
@@ -24,11 +26,16 @@ function setting(context, key) {
 
 async function getAccessToken(context) {
   const now = Date.now();
+  const spDc = setting(context, 'spDc');
+  if (spDc !== cachedCredential) {
+    cachedToken = null;
+    tokenExpiresAt = 0;
+    cachedCredential = spDc;
+  }
   if (cachedToken && now < tokenExpiresAt - 60000) {
     return cachedToken;
   }
 
-  const spDc = setting(context, 'spDc');
   const headers = {
     'User-Agent': WEB_USER_AGENT,
     'Accept': 'application/json',
@@ -94,7 +101,10 @@ async function searchTracks(query, limit = 10, context = null) {
       }),
     });
 
-    if (!response.ok) return { tracks: [] };
+    if (!response.ok) {
+      if (response.status === 401) { cachedToken = null; tokenExpiresAt = 0; }
+      return { tracks: [] };
+    }
     const root = await response.json();
     const items = root?.data?.searchV2?.tracksV2?.items || [];
 
@@ -112,7 +122,7 @@ async function searchTracks(query, limit = 10, context = null) {
         artists: artists.length > 0 ? artists : ['Unknown'],
         album: data.albumOfTrack?.name || null,
         durationSeconds: Math.round((data.trackDuration?.totalMilliseconds || 0) / 1000),
-        explicit: !!data.contentRating?.label,
+        explicit: data.contentRating?.label === 'EXPLICIT',
         thumbnailUrl: thumbnail,
       };
     }).filter(Boolean);
@@ -123,38 +133,28 @@ async function searchTracks(query, limit = 10, context = null) {
   }
 }
 
+function identity(value) {
+  return typeof value === 'string' ? value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() : '';
+}
+
 async function getTrackMetadata(song, context = null) {
-  const query = song?.query || `${song?.title || ''} ${song?.artist || ''}`.trim();
-  if (!query) return null;
-
-  const result = await searchTracks(query, 1, context);
+  if (!song || !identity(song.title)) return null;
+  const artist = Array.isArray(song.artists) && song.artists.length ? song.artists[0] : song.artist;
+  if (!identity(artist)) return null;
+  const result = await searchTracks(`${song.title} ${artist}`, 1, context);
   const first = result?.tracks?.[0];
-  if (!first) return null;
-
-  return {
-    title: first.title,
-    artists: first.artists,
-    album: first.album,
-    artworkUrl: first.thumbnailUrl,
-  };
+  // Fail closed rather than replace metadata with an unrelated first hit.
+  if (!first || identity(first.title) !== identity(song.title) ||
+      !first.artists.some(value => identity(value) === identity(artist))) return null;
+  return { title:first.title, artists:first.artists, album:first.album,
+    artworkUrl:first.thumbnailUrl, explicit:first.explicit };
 }
 
 async function getCanvas(song, context = null) {
-  const token = await getAccessToken(context);
-  if (!token) return null;
-
-  const query = song?.query || `${song?.title || ''} ${song?.artist || ''}`.trim();
-  if (!query) return null;
-
-  const result = await searchTracks(query, 1, context);
-  const track = result?.tracks?.[0];
-  if (!track || !track.id) return null;
-
-  return {
-    title: track.title,
-    artist: track.artists.join(', '),
-    staticImage: track.thumbnailUrl,
-  };
+  // The previous implementation returned staticImage only, which the host rejects.
+  // No real Canvas transport/auth has been verified yet. Preserve the capability
+  // for existing installations, but return a clean miss without useless requests.
+  return null;
 }
 
 // [AUDIT-FIX 2026-11-26]: ModulePackageReader strictly enforces that provider.js exported
