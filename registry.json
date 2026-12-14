@@ -4,11 +4,11 @@
     "rule_2": "Be honest in everything",
     "rule_3": "Be meticulous in everything",
     "rule_4": "Dont replace or delete code, coment and explain what and why, the write your change below",
-    "explanation": "Audio guard update: reject explicit upstream track-ID mismatches in TIDAL/Qobuz/JioSaavn; validate requested TIDAL track ID. Package versions and hashes synchronized. Synthetic regression tests passed; subscriber-account live playback not tested. Existing experimental Canvas limitations remain.\n\nDeezer metadata candidate: added moe.rukamori.provider.deezer 1.0.0 (keyless api.deezer.com metadata enrichment: genres, label, UPC, release date, ISRC, BPM, contributor credits when published, artwork, link). Exact identity, recording qualifiers preserved, 5-second duration tolerance, error 800 clean miss, quota/busy retry once. Synthetic tests passed; live device verification pending.\n\nLRCLIB 1.1.0: parse LRCLIB Lyricsfile v1.0 (word timings) into host 'syllable' enhanced LRC, derive line-synced LRC and plain text from Lyricsfile-only rows, return ordered entries (syllable -> lrc -> plain), validate against host regex/1 MiB limits, retry 429/503 once when Retry-After is short. 32 Node tests; QuickJS host-shim probe passes. Android UAT pending."
+    "explanation": "Audio guard update: reject explicit upstream track-ID mismatches in TIDAL/Qobuz/JioSaavn; validate requested TIDAL track ID. Package versions and hashes synchronized. Synthetic regression tests passed; subscriber-account live playback not tested. Existing experimental Canvas limitations remain.\n\nDeezer metadata candidate: added moe.rukamori.provider.deezer 1.0.0 (keyless api.deezer.com metadata enrichment: genres, label, UPC, release date, ISRC, BPM, contributor credits when published, artwork, link). Exact identity, recording qualifiers preserved, 5-second duration tolerance, error 800 clean miss, quota/busy retry once. Synthetic tests passed; live device verification pending.\n\nLRCLIB 1.1.0: parse LRCLIB Lyricsfile v1.0 (word timings) into host 'syllable' enhanced LRC, derive line-synced LRC and plain text from Lyricsfile-only rows, return ordered entries (syllable -> lrc -> plain), validate against host regex/1 MiB limits, retry 429/503 once when Retry-After is short. 32 Node tests; QuickJS host-shim probe passes. Android UAT pending.\n\nApple Music metadata candidate (Tier 1, keyless): added moe.rukamori.provider.apple 1.0.0 using the public iTunes Search/Lookup API (no account, token, or key). Maps title, artists, album, albumArtist, release date, genre, explicit flag, artwork, artwork link, and album copyright. Exact normalized title/artist identity with a 5-second duration tolerance when known; record qualifiers preserved. No ISRC/UPC/label/BPM/credits are claimed because the keyless API does not expose them. Storefront setting defaults to US. Synthetic tests passed; Android device verification pending."
   },
   "name": "VoidModules",
   "version": 2,
-  "updated_at": "2026-12-14T19:40:00Z",
+  "updated_at": "2026-12-14T20:05:00Z",
   "extensions": [
     {
       "id": "moe.rukamori.provider.tidal",
@@ -215,6 +215,35 @@
       ],
       "downloads": 0,
       "updated_at": "2026-12-14T19:15:00Z"
+    },
+    {
+      "id": "moe.rukamori.provider.apple",
+      "name": "apple",
+      "display_name": "Apple Music",
+      "version": "1.0.0",
+      "author": "mjurran-zaba",
+      "description": "Metadata enrichment from the public Apple iTunes Search/Lookup catalog (no account, token, or key). Adds title, artists, album, album artist, release date, genre, explicit flag, artwork, an Apple Music link, and the album copyright line to VoidTune Media Info. ISRC, UPC, label, BPM, and credits are not provided because the keyless API does not expose them. Exact normalized title/artist identity is required; recording qualifiers (live, remix, acoustic) are preserved and a 5-second duration tolerance applies when duration is known. Returns null on uncertainty. Device verification pending.",
+      "download_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/dist/apple.arch",
+      "sha256": "3b51594dbb59d7654dbf1c908cd5f768f8e2fb78f233719626849f44dfd70a52",
+      "icon_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/icon/apple.png",
+      "category": "metadata",
+      "tags": [
+        "apple",
+        "apple-music",
+        "metadata",
+        "keyless",
+        "itunes"
+      ],
+      "labels": [
+        "Apple Music",
+        "Metadata",
+        "Free"
+      ],
+      "capabilities": [
+        "getTrackMetadata"
+      ],
+      "downloads": 0,
+      "updated_at": "2026-12-14T20:05:00Z"
     }
   ]
 }

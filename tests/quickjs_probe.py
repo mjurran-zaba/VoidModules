@@ -29,6 +29,17 @@ lrclib_word = {'id': 2, 'trackName': 'Song', 'artistName': 'Artist', 'duration':
                               "  words:\n  - text: 'Hello '\n    start_ms: 1000\n"
                               "    end_ms: 1500\n  - text: world\n    start_ms: 1500\n"
                               "    end_ms: 2500\n"}
+apple_song = {'wrapperType': 'track', 'kind': 'song', 'trackId': 123, 'collectionId': 456,
+              'trackName': 'Song', 'artistName': 'Artist', 'collectionName': 'Album',
+              'collectionArtistName': 'Artist',
+              'trackViewUrl': 'https://music.apple.com/us/album/song/456?i=123&uo=4',
+              'artworkUrl100': 'https://is1-ssl.mzstatic.com/image/thumb/Music/x/100x100bb.jpg',
+              'releaseDate': '2024-08-16T07:00:00Z', 'trackTimeMillis': 180000,
+              'trackExplicitness': 'notExplicit', 'primaryGenreName': 'Pop'}
+apple_album = {'wrapperType': 'collection', 'collectionType': 'Album', 'collectionId': 456,
+               'artistName': 'Artist', 'collectionName': 'Album',
+               'copyright': '\u2117 2024 Example Records',
+               'releaseDate': '2024-08-16T07:00:00Z'}
 cases = [
     ('lrclib', 'getLyrics', lrclib_word, True),
     ('lrclib', 'getLyrics', {'id': 1, 'trackName': 'Song', 'artistName': 'Artist',
@@ -41,6 +52,8 @@ cases = [
                                         'static': 'https://example.invalid/art.jpg'}, False),
     ('deezer', 'getTrackMetadata', {'track': deezer_track, 'album': deezer_album}, True),
     ('deezer', 'getTrackMetadata', {'track': {**deezer_track, 'title': 'Wrong'}, 'album': deezer_album}, False),
+    ('apple', 'getTrackMetadata', {'song': apple_song, 'album': apple_album}, True),
+    ('apple', 'getTrackMetadata', {'song': {**apple_song, 'trackName': 'Wrong'}, 'album': apple_album}, False),
 ]
 for name, capability, payload, expected in cases:
     context = quickjs.Context()
@@ -61,6 +74,13 @@ for name, capability, payload, expected in cases:
                 response = payload['album']
             else:
                 raise AssertionError('unexpected Deezer URL ' + value['url'])
+        if name == 'apple':
+            if 'itunes.apple.com/search?' in value['url']:
+                response = {'resultCount': 1, 'results': [payload['song']]}
+            elif 'itunes.apple.com/lookup?' in value['url']:
+                response = {'resultCount': 1, 'results': [payload['album']]}
+            else:
+                raise AssertionError('unexpected Apple URL ' + value['url'])
         text = json.dumps(response)
         return json.dumps({'ok': True, 'status': 200, 'url': value['url'],
                            'headers': {}, 'text': text,
