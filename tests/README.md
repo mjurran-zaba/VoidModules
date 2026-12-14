@@ -24,6 +24,14 @@ python tests/quickjs_probe.py /path/to/VoidTune
 
 Reads actual `module-host.js` from the supplied checkout, substitutes native transport only, and checks success/no-result paths. Cases: LRCLIB (hit / Lyricsfile word-sync syllable / identity mismatch), BetterLyrics Canvas (video / static-only), Deezer (hit with track+album detail / title mismatch), Apple Music (iTunes search + lookup hit / title mismatch). This is a local QuickJS run, not Android UAT. Recheck installed package version if reproducing in another environment. The host checkout commit must be recorded with results. No device or real network is exercised here.
 
+Opt-in live metadata probe (public catalog endpoints only, no credentials, never prints media/artwork URLs):
+
+```sh
+python tests/live_metadata_probe.py
+```
+
+Checks iTunes Search/Lookup (apple), Deezer search, and LRCLIB `/api/get` reachability and field presence from your own network. It is a reachability check, not Android app verification.
+
 Opt-in live probe, outside CI:
 
 ```sh
