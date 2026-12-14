@@ -80,11 +80,18 @@ updated explicitly, and its package must match the `sha256` listed in
 To install a single module without the catalog, use **Add module URL** with
 the module's raw `.arch` URL, or download the package and use **Import file**.
 
+## Latest catalog change — 14 December 2026
+
+- **Deezer 1.0.0 (new, Metadata Provider):** enriches VoidTune Media Info from the public Deezer catalog with no account or key. Returns genres, label, UPC, release date, ISRC, BPM (only when positive), contributor credits when Deezer publishes roles, artwork, and a Deezer track link. Requires exact normalized title/artist identity, preserves recording qualifiers (live/remix/acoustic/remaster), and applies a 5-second duration tolerance only when duration is known. Returns null on uncertainty. Endpoint behavior was checked against live public responses during development; Android device verification is still pending.
+
+Refresh the catalog, then explicitly install or update the Deezer entry. Existing module versions and packages are unchanged.
+
 ## Available modules
 
 | Module | Type | Quality / Features | Account |
 | --- | --- | --- | --- |
 | **BetterLyrics Motion Artwork (Experimental)** | Canvas Provider | Album motion artwork; coverage varies; device UAT pending | Free endpoint / No bundled credentials |
+| **Deezer** | Metadata Provider | Genres, label, UPC, date, ISRC, BPM, credits when published; device UAT pending | Free / No account |
 | **Spotify** | Metadata Provider | Metadata; video Canvas unavailable | Token access may require own session |
 | **LRCLIB** | Lyrics Provider | Millisecond-synced (`.lrc`) & plain lyrics | Free / No account |
 | **JioSaavn** | Audio Provider | AAC up to 320 kbps | Free / No account |

@@ -1,0 +1,33 @@
+{
+  "_notice": "Always meticulous in everyhthing to minimize the case. Be honest in everything. Be meticulous in everything. Dont replace or delete code, coment and explain what and why, the write your change below.",
+  "format": "archivetune.module",
+  "formatVersion": 1,
+  "apiVersion": 1,
+  "entry": "provider.js",
+  "module": {
+    "id": "moe.rukamori.provider.deezer",
+    "name": "deezer",
+    "displayName": "Deezer",
+    "icon": "icon.png",
+    "version": "1.0.0",
+    "author": "mjurran-zaba",
+    "description": "Metadata enrichment from the public Deezer catalog (no account or key). Adds genres, label, UPC, release date, ISRC, BPM, contributor credits when Deezer exposes them, artwork, and a Deezer link to VoidTune Media Info. Exact title and artist identity are required; recording qualifiers (live, remix, acoustic) are preserved and a 5-second duration tolerance applies when duration is known. Returns null on uncertainty. Device verification pending.",
+    "homepage": "https://www.deezer.com",
+    "repository": "https://github.com/mjurran-zaba/VoidModules",
+    "license": "GPL-3.0",
+    "type": [
+      "metadata_provider"
+    ],
+    "requiredRuntimeFeatures": [
+      "fetch@1"
+    ],
+    "labels": [
+      "Deezer",
+      "Metadata",
+      "Free"
+    ],
+    "capabilities": [
+      "getTrackMetadata"
+    ]
+  }
+}

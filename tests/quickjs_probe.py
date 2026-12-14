@@ -10,6 +10,16 @@ import quickjs
 
 root = Path(__file__).resolve().parents[1]
 host = Path(sys.argv[1]) / 'modules/src/main/assets/module-host.js'
+deezer_track = {'id': 123, 'title': 'Song', 'isrc': 'USUM72409273',
+                'link': 'https://www.deezer.com/track/123', 'duration': 180,
+                'release_date': '2024-08-16', 'bpm': 120, 'explicit_lyrics': False,
+                'contributors': [{'name': 'Artist', 'role': 'Main'}],
+                'artist': {'id': 1, 'name': 'Artist'},
+                'album': {'id': 456, 'title': 'Album',
+                          'cover_xl': 'https://cdn-images.dzcdn.net/images/cover/x/1000x1000.jpg'}}
+deezer_album = {'id': 456, 'title': 'Album', 'upc': '602475093060', 'label': 'Label',
+                'release_date': '2024-08-16', 'genres': {'data': [{'name': 'Pop'}]},
+                'artist': {'id': 1, 'name': 'Artist'}}
 cases = [
     ('lrclib', 'getLyrics', {'id': 1, 'trackName': 'Song', 'artistName': 'Artist',
                            'duration': 180, 'syncedLyrics': '[00:01.00]Hello'}, True),
@@ -19,6 +29,8 @@ cases = [
                                         'videoUrl': 'https://example.invalid/v.mp4'}, True),
     ('betterlyrics-canvas', 'getCanvas', {'name': 'Song', 'artist': 'Artist',
                                         'static': 'https://example.invalid/art.jpg'}, False),
+    ('deezer', 'getTrackMetadata', {'track': deezer_track, 'album': deezer_album}, True),
+    ('deezer', 'getTrackMetadata', {'track': {**deezer_track, 'title': 'Wrong'}, 'album': deezer_album}, False),
 ]
 for name, capability, payload, expected in cases:
     context = quickjs.Context()
@@ -30,6 +42,15 @@ for name, capability, payload, expected in cases:
         response = payload
         if name == 'lrclib' and '/search?' in value['url']:
             response = [payload]
+        if name == 'deezer':
+            if '/search/track?' in value['url']:
+                response = {'data': [payload['track']]}
+            elif '/track/' in value['url']:
+                response = payload['track']
+            elif '/album/' in value['url']:
+                response = payload['album']
+            else:
+                raise AssertionError('unexpected Deezer URL ' + value['url'])
         text = json.dumps(response)
         return json.dumps({'ok': True, 'status': 200, 'url': value['url'],
                            'headers': {}, 'text': text,

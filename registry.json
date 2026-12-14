@@ -4,11 +4,11 @@
     "rule_2": "Be honest in everything",
     "rule_3": "Be meticulous in everything",
     "rule_4": "Dont replace or delete code, coment and explain what and why, the write your change below",
-    "explanation": "Audio guard update: reject explicit upstream track-ID mismatches in TIDAL/Qobuz/JioSaavn; validate requested TIDAL track ID. Package versions and hashes synchronized. Synthetic regression tests passed; subscriber-account live playback not tested. Existing experimental Canvas limitations remain."
+    "explanation": "Audio guard update: reject explicit upstream track-ID mismatches in TIDAL/Qobuz/JioSaavn; validate requested TIDAL track ID. Package versions and hashes synchronized. Synthetic regression tests passed; subscriber-account live playback not tested. Existing experimental Canvas limitations remain.\n\nDeezer metadata candidate: added moe.rukamori.provider.deezer 1.0.0 (keyless api.deezer.com metadata enrichment: genres, label, UPC, release date, ISRC, BPM, contributor credits when published, artwork, link). Exact identity, recording qualifiers preserved, 5-second duration tolerance, error 800 clean miss, quota/busy retry once. Synthetic tests passed; live device verification pending."
   },
   "name": "VoidModules",
   "version": 2,
-  "updated_at": "2026-12-06T23:16:44Z",
+  "updated_at": "2026-12-14T19:15:00Z",
   "extensions": [
     {
       "id": "moe.rukamori.provider.tidal",
@@ -185,6 +185,34 @@
       ],
       "updated_at": "2026-12-06T22:45:03Z",
       "sha256": "156a6f7ebc457ba7ad5228a4f75b131801fed92fb1a5090d37fe74ec66e748c7"
+    },
+    {
+      "id": "moe.rukamori.provider.deezer",
+      "name": "deezer",
+      "display_name": "Deezer",
+      "version": "1.0.0",
+      "author": "mjurran-zaba",
+      "description": "Metadata enrichment from the public Deezer catalog (no account or key). Adds genres, label, UPC, release date, ISRC, BPM, contributor credits when Deezer exposes them, artwork, and a Deezer link to VoidTune Media Info. Exact title and artist identity are required; recording qualifiers (live, remix, acoustic) are preserved and a 5-second duration tolerance applies when duration is known. Returns null on uncertainty. Device verification pending.",
+      "download_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/dist/deezer.arch",
+      "sha256": "cfa37678b900f2e173f675880b267ce0feed11c47fb9c7734f63f54365fca9d7",
+      "icon_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/icon/deezer.png",
+      "category": "metadata",
+      "tags": [
+        "deezer",
+        "metadata",
+        "keyless",
+        "bpm"
+      ],
+      "labels": [
+        "Deezer",
+        "Metadata",
+        "Free"
+      ],
+      "capabilities": [
+        "getTrackMetadata"
+      ],
+      "downloads": 0,
+      "updated_at": "2026-12-14T19:15:00Z"
     }
   ]
 }
