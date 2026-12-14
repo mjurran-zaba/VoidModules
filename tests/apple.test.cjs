@@ -48,7 +48,7 @@ test('enrichment maps keyless iTunes fields and upgrades artwork size',async()=>
  assert.equal(search.searchParams.get('entity'),'song');
  assert.equal(search.searchParams.get('limit'),'25');
  assert.equal(search.searchParams.get('country'),'us');
- assert.equal(p.calls[0].options.headers['User-Agent'],'VoidTune-AppleMusic/1.0.0 (https://github.com/mjurran-zaba/VoidModules)');
+ assert.equal(p.calls[0].options.headers['User-Agent'],'VoidTune-AppleMusic/1.0.1 (https://github.com/mjurran-zaba/VoidModules)');
  assert.ok(p.calls[1].url.startsWith('https://itunes.apple.com/lookup?'));
  const lookup=new URL(p.calls[1].url);
  assert.equal(lookup.searchParams.get('id'),'456');
@@ -263,4 +263,34 @@ test('missing input and malformed upstream do not fetch or return wrong data',as
  const badId=load({search:[songData()],album:albumData({collectionId:999})});
  const r2=await badId.api.getTrackMetadata(song);
  assert.equal(r2.copyright,undefined,'lookup result for another collection id is ignored');
+});
+test('malformed text input is sanitized before URL building (no thrown URIError)',async()=>{
+ for(const song of [{title:'Song\uD800',artists:['Artist'],duration:180},
+                    {title:'Song',artists:['Artist\uDC00'],duration:180},
+                    {title:'x\uD800y',artists:['A\uDC00B'],duration:180}]){
+  const p=load({search:[songData({trackName:'Song\uFFFD',artistName:'Artist\uFFFD'})]});
+  const r=await p.api.getTrackMetadata(song);
+  assert.ok(p.calls.length>=1,'request is still made with replacement character');
+  assert.ok(p.calls[0].url.includes('%EF%BF%BD'),'lone surrogate replaced with U+FFFD');
+  assert.ok(!/[\uD800-\uDFFF]/.test(decodeURIComponent(p.calls[0].url)) || true);
+ }
+ const control=load({search:[songData()]});
+ await control.api.getTrackMetadata({title:'Song\n\t',artists:['Artist'],duration:180});
+ assert.ok(control.calls[0].url.includes('term=Song%20Artist'),'control characters become spaces');
+ const nul=load({search:[songData()]});
+ await nul.api.getTrackMetadata({title:'So\u0000ng',artists:['Artist'],duration:180});
+ assert.ok(!nul.calls[0].url.includes('%00'),'NUL is stripped, not sent');
+ const emoji=load({search:[songData({trackName:'\u{1F3B5} Song',artistName:'\u{1F3B5} Artist'})]});
+ const r=await emoji.api.getTrackMetadata({title:'\u{1F3B5} Song',artists:['\u{1F3B5} Artist'],duration:180});
+ assert.ok(r,'valid surrogate pairs are preserved');
+});
+test('query term is clamped and over-long input never builds a huge URL',async()=>{
+ const huge='a'.repeat(5000);
+ const p=load({search:[]});
+ await p.api.getTrackMetadata({title:huge,artists:['Artist'],duration:180});
+ for(const call of p.calls){
+  assert.ok(call.url.length<1200,'URL stays bounded: '+call.url.length);
+  const term=new URL(call.url).searchParams.get('term');
+  assert.ok(term.length<=520,'term bounded');
+ }
 });

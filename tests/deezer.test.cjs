@@ -34,7 +34,7 @@ test('enrichment maps verified Deezer fields and skips zero bpm',async()=>{
  assert.equal(r.bpm,undefined);assert.equal(r.composers,undefined);assert.equal(r.lyricists,undefined);assert.equal(r.producers,undefined);
  assert.equal(p.calls.length,3);
  assert.ok(p.calls[0].url.includes('artist%3A%22Artist%22%20track%3A%22Song%22'));
- assert.equal(p.calls[0].options.headers['User-Agent'],'VoidTune-Deezer/1.0.0 (https://github.com/mjurran-zaba/VoidModules)');
+ assert.equal(p.calls[0].options.headers['User-Agent'],'VoidTune-Deezer/1.0.1 (https://github.com/mjurran-zaba/VoidModules)');
 });
 test('bpm within host range kept and roles mapped to credits',async()=>{
  const contributors=[{name:'Artist',role:'Main'},{name:'Writer One',role:'Composer'},{name:'Lyric Two',role:'Author'},{name:'Prod Three',role:'Producer'},{name:'Mixer Four',role:'Mixer'}];
@@ -188,4 +188,17 @@ test('complete result cached within engine; miss cached; only one search per tra
  const q=load({searchError:{code:800}});
  await q.api.getTrackMetadata(song);await q.api.getTrackMetadata(song);
  assert.equal(q.calls.length,2);
+});
+test('lone surrogate and control characters in input are sanitized, not thrown',async()=>{
+ const p=load({search:[trackData()]});
+ const r=await p.api.getTrackMetadata({title:'Song\uD800',artists:['Artist'],duration:180});
+ assert.ok(p.calls.length>=1);
+ assert.ok(p.calls[0].url.includes('%EF%BF%BD'));
+ assert.ok(r===null||typeof r==='object');
+ const nm=load({search:[trackData()]});
+ await nm.api.getTrackMetadata({title:'So\u0000ng',artists:['Artist'],duration:180});
+ assert.ok(!nm.calls[0].url.includes('%00'),'NUL stripped before query');
+ const ctl=load({search:[trackData({title:'Song'})]});
+ assert.ok(await ctl.api.getTrackMetadata({title:'Song\n',artists:['Artist'],duration:180}));
+ assert.ok(ctl.calls[0].url.includes('q=artist%3A%22Artist%22%20track%3A%22Song%22'));
 });

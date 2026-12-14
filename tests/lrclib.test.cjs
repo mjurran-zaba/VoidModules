@@ -184,3 +184,14 @@ test('author is bounded to host limit',async()=>{
  const result=await provider(item,[item]).get({title:'Song',artists:[longName],duration:180});
  assert.ok(result[0].author.length<=256);
 });
+test('lone surrogate input is sanitized and does not throw',async()=>{
+ const p=provider(null,[track()]);
+ const result=await p.get({title:'Song\uD800',artists:['Artist'],duration:180});
+ assert.ok(p.calls.length>=1,'request made after replacing the lone surrogate');
+ assert.ok(p.calls[0].includes('%EF%BF%BD'),'U+FFFD encoded in the request URL');
+ assert.ok(Array.isArray(result)||result===null);
+ const p2=provider(null,[track()]);
+ const r2=await p2.get({title:'Song',artists:['Artist\uDC00'],duration:180});
+ assert.ok(p2.calls.length>=1);
+ assert.ok(Array.isArray(r2)||r2===null);
+});

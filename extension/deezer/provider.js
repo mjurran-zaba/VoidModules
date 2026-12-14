@@ -4,7 +4,12 @@
 // Dont replace or delete code, coment and explain what and why, the write your change below
 
 /**
- * Deezer Metadata Provider for VoidTune / VoidModules (1.0.0)
+ * Deezer Metadata Provider for VoidTune / VoidModules (1.0.1)
+ *
+ * 1.0.1: sanitize() replaces lone UTF-16 surrogates with U+FFFD and folds
+ * control characters. QuickJS encodeURIComponent throws "URIError: expecting
+ * surrogate pair" for unpaired surrogates, which escaped getTrackMetadata as a
+ * thrown error instead of a clean null. No behavior change for well-formed text.
  *
  * Metadata enrichment from Deezer's public, keyless JSON API (api.deezer.com).
  * No account, cookie, or key is required. Returns fields that Deezer actually
@@ -28,7 +33,7 @@
  */
 
 const API_BASE = 'https://api.deezer.com';
-const USER_AGENT = 'VoidTune-Deezer/1.0.0 (https://github.com/mjurran-zaba/VoidModules)';
+const USER_AGENT = 'VoidTune-Deezer/1.0.1 (https://github.com/mjurran-zaba/VoidModules)';
 const SEARCH_LIMIT = 25;
 const DURATION_TOLERANCE_SECONDS = 5;
 const RETRY_DELAY_MS = 600;
@@ -58,8 +63,19 @@ const PRODUCER_ROLE = /producer/i;
 // (and clean misses) keeps Deezer's 50-requests-per-5-seconds quota safe.
 const cache = new Map();
 
+// Lone UTF-16 surrogates (unpaired) cannot be encoded into a URL: QuickJS
+// encodeURIComponent and the host URL parser both raise "URIError: expecting
+// surrogate pair", which would escape the provider as a failed call. Control
+// characters are stripped for the same reason (host ModuleHttpClient also
+// rejects raw control bytes). Replace unpaired surrogates with U+FFFD so
+// well-formed text is untouched while malformed input stays a clean miss.
 function sanitize(text) {
-  return String(text ?? '').trim();
+  return String(text ?? '')
+    // A valid surrogate pair (2 code units) is kept; a lone surrogate becomes
+    // U+FFFD. Written without lookbehind for older QuickJS engines.
+    .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g, match => match.length === 2 ? match : '\uFFFD')
+    .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+    .trim();
 }
 
 function cleanTitle(title) {

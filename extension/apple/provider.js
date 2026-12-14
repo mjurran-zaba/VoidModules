@@ -4,7 +4,14 @@
 // Dont replace or delete code, coment and explain what and why, the write your change below
 
 /**
- * Apple Music Metadata Provider for VoidTune / VoidModules (1.0.0) — Tier 1 (keyless)
+ * Apple Music Metadata Provider for VoidTune / VoidModules (1.0.1) — Tier 1 (keyless)
+ *
+ * 1.0.1: sanitize() replaces lone UTF-16 surrogates with U+FFFD and folds
+ * control characters (QuickJS encodeURIComponent threw "URIError: expecting
+ * surrogate pair" for unpaired surrogates and escaped as a thrown error);
+ * search query terms are clamped to 256 characters per field so an over-long
+ * title/artist cannot build an oversized URL (the term is only a hint because
+ * every candidate still passes the exact identity gate).
  *
  * Metadata enrichment from Apple's public iTunes Search/Lookup JSON API
  * (itunes.apple.com). No Apple account, developer token, media-user-token, or
@@ -37,7 +44,7 @@
  */
 
 const API_BASE = 'https://itunes.apple.com';
-const USER_AGENT = 'VoidTune-AppleMusic/1.0.0 (https://github.com/mjurran-zaba/VoidModules)';
+const USER_AGENT = 'VoidTune-AppleMusic/1.0.1 (https://github.com/mjurran-zaba/VoidModules)';
 const SEARCH_LIMIT = 25;
 const MAX_ARTIST_SEARCHES = 2;
 const DEFAULT_STOREFRONT = 'us';
@@ -73,8 +80,19 @@ const RELEASE_DATE = /^(\d{4})-(\d{2})-(\d{2})/;
 // misses are cached to stay well inside that budget.
 const cache = new Map();
 
+// Lone UTF-16 surrogates (unpaired) cannot be encoded into a URL: QuickJS
+// encodeURIComponent and the host URL parser both raise "URIError: expecting
+// surrogate pair", which would escape the provider as a failed call. Control
+// characters are stripped for the same reason (host ModuleHttpClient also
+// rejects raw control bytes). Replace unpaired surrogates with U+FFFD so
+// well-formed text is untouched while malformed input stays a clean miss.
 function sanitize(text) {
-  return String(text ?? '').trim();
+  return String(text ?? '')
+    // A valid surrogate pair (2 code units) is kept; a lone surrogate becomes
+    // U+FFFD. Written without lookbehind for older QuickJS engines.
+    .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g, match => match.length === 2 ? match : '\uFFFD')
+    .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+    .trim();
 }
 
 function cleanTitle(title) {
@@ -198,8 +216,13 @@ function artistIdentity(requestedArtists, candidate) {
   });
 }
 
+// iTunes Search rejects very long terms and the host caps fetch URLs; the
+// requested title/artist is also only a search hint because every candidate
+// still passes the exact identity gate, so clamp the term component.
+const QUERY_FIELD_LIMIT = 256;
+
 function queryValue(value) {
-  return sanitize(value).replace(/"/g, ' ').replace(/\s+/g, ' ').trim();
+  return sanitize(value).replace(/"/g, ' ').replace(/\s+/g, ' ').trim().slice(0, QUERY_FIELD_LIMIT);
 }
 
 function buildQuery(params) {

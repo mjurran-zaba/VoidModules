@@ -9,7 +9,7 @@
     "name": "apple",
     "displayName": "Apple Music",
     "icon": "icon.png",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "author": "mjurran-zaba",
     "description": "Metadata enrichment from the public Apple iTunes Search/Lookup catalog (no account, token, or key). Adds title, artists, album, album artist, release date, genre, explicit flag, artwork, an Apple Music link, and the album copyright line to VoidTune Media Info. ISRC, UPC, label, BPM, and credits are not provided because the keyless API does not expose them. Exact normalized title/artist identity is required; recording qualifiers (live, remix, acoustic) are preserved and a 5-second duration tolerance applies when duration is known. Returns null on uncertainty. Device verification pending.",
     "homepage": "https://music.apple.com",

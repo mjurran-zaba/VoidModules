@@ -9,6 +9,12 @@
  * plain text lyrics from https://lrclib.net
  * No API key or account required.
  *
+ * 1.1.1: sanitize() now replaces lone UTF-16 surrogates with U+FFFD and folds
+ * control characters before building query parameters. QuickJS
+ * encodeURIComponent and the host URL parser throw "URIError: expecting
+ * surrogate pair" for unpaired surrogates, which escaped the provider as a
+ * failed call instead of a clean null. No behavior change for well-formed text.
+ *
  * 1.1.0 changes (why below):
  * - LRCLIB now returns a `lyricsfile` (YAML v1.0) and `hasWordSync` flag. Word
  *   timings only exist inside that YAML, so this provider converts
@@ -30,7 +36,7 @@
  */
 
 const API_BASE = 'https://lrclib.net/api';
-const USER_AGENT = 'VoidTune-LRCLib/1.1.0 (https://github.com/mjurran-zaba/VoidModules)';
+const USER_AGENT = 'VoidTune-LRCLib/1.1.1 (https://github.com/mjurran-zaba/VoidModules)';
 const LYRICS_LIMIT_BYTES = 1024 * 1024;
 const AUTHOR_LIMIT = 256;
 const MAX_WORD_TIMINGS = 50000;
@@ -46,8 +52,19 @@ const CLEAN_PATTERNS = [
 const LRC_LINE_RE = /^((?:\[\d{1,3}:\d{2}(?:[.:]\d{2,3})?\])+)(.*)$/;
 const ENHANCED_TAG_RE = /<(\d{1,3}):(\d{2})(?:[.:](\d{2,3}))?>/g;
 
+// Lone UTF-16 surrogates (unpaired) cannot be encoded into a URL: QuickJS
+// encodeURIComponent and the host URL parser both raise "URIError: expecting
+// surrogate pair", which would escape the provider as a failed call. Control
+// characters are stripped for the same reason (host ModuleHttpClient also
+// rejects raw control bytes). Replace unpaired surrogates with U+FFFD so
+// well-formed text is untouched while malformed input stays a clean miss.
 function sanitize(text) {
-  return String(text ?? '').trim();
+  return String(text ?? '')
+    // A valid surrogate pair (2 code units) is kept; a lone surrogate becomes
+    // U+FFFD. Written without lookbehind for older QuickJS engines.
+    .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g, match => match.length === 2 ? match : '\uFFFD')
+    .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+    .trim();
 }
 
 function cleanTitle(title) {

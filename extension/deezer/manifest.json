@@ -9,7 +9,7 @@
     "name": "deezer",
     "displayName": "Deezer",
     "icon": "icon.png",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "author": "mjurran-zaba",
     "description": "Metadata enrichment from the public Deezer catalog (no account or key). Adds genres, label, UPC, release date, ISRC, BPM, contributor credits when Deezer exposes them, artwork, and a Deezer link to VoidTune Media Info. Exact title and artist identity are required; recording qualifiers (live, remix, acoustic) are preserved and a 5-second duration tolerance applies when duration is known. Returns null on uncertainty. Device verification pending.",
     "homepage": "https://www.deezer.com",
