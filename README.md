@@ -82,9 +82,10 @@ the module's raw `.arch` URL, or download the package and use **Import file**.
 
 ## Latest catalog change — 14 December 2026
 
+- **LRCLIB 1.1.0 (updated, Lyrics Provider):** reads LRCLIB's Lyricsfile v1.0 word timings and returns host-compatible enhanced LRC as `syllable`, then line-synced `lrc`, then `plain` (ordered so word-synced lyrics win). Lyricsfile-only rows now derive LRC and plain text instead of returning nothing. All entries are pre-checked against host format rules and the 1 MiB text limit; HTTP 429/503 is retried once only with a short Retry-After. Android device verification is still pending.
 - **Deezer 1.0.0 (new, Metadata Provider):** enriches VoidTune Media Info from the public Deezer catalog with no account or key. Returns genres, label, UPC, release date, ISRC, BPM (only when positive), contributor credits when Deezer publishes roles, artwork, and a Deezer track link. Requires exact normalized title/artist identity, preserves recording qualifiers (live/remix/acoustic/remaster), and applies a 5-second duration tolerance only when duration is known. Returns null on uncertainty. Endpoint behavior was checked against live public responses during development; Android device verification is still pending.
 
-Refresh the catalog, then explicitly install or update the Deezer entry. Existing module versions and packages are unchanged.
+Refresh the catalog, then explicitly install or update the LRCLIB and Deezer entries. Existing module versions and packages are unchanged.
 
 ## Available modules
 
@@ -93,7 +94,7 @@ Refresh the catalog, then explicitly install or update the Deezer entry. Existin
 | **BetterLyrics Motion Artwork (Experimental)** | Canvas Provider | Album motion artwork; coverage varies; device UAT pending | Free endpoint / No bundled credentials |
 | **Deezer** | Metadata Provider | Genres, label, UPC, date, ISRC, BPM, credits when published; device UAT pending | Free / No account |
 | **Spotify** | Metadata Provider | Metadata; video Canvas unavailable | Token access may require own session |
-| **LRCLIB** | Lyrics Provider | Millisecond-synced (`.lrc`) & plain lyrics | Free / No account |
+| **LRCLIB** | Lyrics Provider | Word-timed (`syllable`), millisecond-synced (`.lrc`) & plain lyrics | Free / No account |
 | **JioSaavn** | Audio Provider | AAC up to 320 kbps | Free / No account |
 | **TIDAL** | Audio Provider | FLAC, Hi-Res FLAC (DASH), AAC | TIDAL subscription |
 | **Qobuz** | Audio Provider | FLAC up to 24-bit/192 kHz, MP3 320 kbps | Qobuz subscription |

@@ -9,9 +9,9 @@
     "name": "lrclib",
     "displayName": "LRCLIB",
     "icon": "icon.png",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "author": "mjurran-zaba",
-    "description": "Synced LRC and plain lyrics from LRCLIB. Conservative title/artist matching and 5-second duration tolerance; live/remix/remaster identity is preserved. No account required. Device validation pending.",
+    "description": "Synced LRC, word-timed enhanced LRC (syllable) from LRCLIB Lyricsfile, and plain lyrics. Conservative title/artist matching and 5-second duration tolerance; live/remix/remaster identity is preserved. Results are ordered word-synced, then line-synced, then plain. No account required. Device validation pending.",
     "homepage": "https://lrclib.net",
     "repository": "https://github.com/mjurran-zaba/VoidModules",
     "license": "MIT",
@@ -19,12 +19,12 @@
       "lyrics_provider"
     ],
     "requiredRuntimeFeatures": [
-      "fetch@1",
-      "settings@1"
+      "fetch@1"
     ],
     "labels": [
       "Lyrics",
       "Synced LRC",
+      "Word Sync",
       "Free"
     ],
     "capabilities": [

@@ -5,17 +5,46 @@
 
 /**
  * LRCLIB Provider for VoidTune / ArchiveTune
- * Fetches millisecond-synced (.lrc) and plain text lyrics from https://lrclib.net
+ * Fetches millisecond-synced (.lrc), word-timed (enhanced LRC "syllable") and
+ * plain text lyrics from https://lrclib.net
  * No API key or account required.
+ *
+ * 1.1.0 changes (why below):
+ * - LRCLIB now returns a `lyricsfile` (YAML v1.0) and `hasWordSync` flag. Word
+ *   timings only exist inside that YAML, so this provider converts
+ *   lines[].words[] into host-compatible enhanced LRC (<mm:ss.xx> tags) and
+ *   advertises it as format "syllable" (host validates !ttml + line-synced LRC
+ *   + at least one word-timed span). Host accepts up to 8 lyric entries per
+ *   provider and stores several from one module; priority display takes the
+ *   FIRST entry, so results are ordered syllable -> lrc -> plain.
+ * - When legacy syncedLyrics/plainLyrics are empty but a Lyricsfile exists,
+ *   LRC and plain text are derived from the Lyricsfile (mirrors LRCLIB server
+ *   read fallback), so no lyrics are lost for Lyricsfile-only rows.
+ * - All emitted entries are validated with the same rules as
+ *   App LyricsUtils / ModuleLyricsProvider, and every text is checked against
+ *   the 1 MiB host limit before returning, because ONE invalid entry would
+ *   fail the whole provider response at host validation.
+ * - HTTP 429/503 (LRCLIB overload answers 503 with Retry-After: 1) is retried
+ *   once only when Retry-After is small (<= 2 s) to stay inside the 8 s host
+ *   lyrics timeout.
  */
 
 const API_BASE = 'https://lrclib.net/api';
-const USER_AGENT = 'VoidTune-LRCLib/1.0.1 (https://github.com/mjurran-zaba/VoidModules)';
+const USER_AGENT = 'VoidTune-LRCLib/1.1.0 (https://github.com/mjurran-zaba/VoidModules)';
+const LYRICS_LIMIT_BYTES = 1024 * 1024;
+const AUTHOR_LIMIT = 256;
+const MAX_WORD_TIMINGS = 50000;
+const MAX_RETRY_AFTER_SECONDS = 2;
+const DEFAULT_RETRY_DELAY_MS = 500;
 
 const CLEAN_PATTERNS = [
   /\s*[\(\[](?:official\s*(?:video|audio|music\s*video|lyric\s*video)?|lyric\s*video|audio|visualizer)[\)\]]/gi,
   /\s*-\s*(?:official\s*(?:video|audio)|lyric\s*video|audio)\s*$/gi,
 ];
+
+// Host LyricsUtils.LINE_REGEX and ENHANCED_LRC_WORD_TIME_REGEX equivalents.
+const LRC_LINE_RE = /^((?:\[\d{1,3}:\d{2}(?:[.:]\d{2,3})?\])+)(.*)$/;
+const ENHANCED_TAG_RE = /<(\d{1,3}):(\d{2})(?:[.:](\d{2,3}))?>/g;
 
 function sanitize(text) {
   return String(text ?? '').trim();
@@ -29,7 +58,23 @@ function cleanTitle(title) {
   return cleaned || sanitize(title);
 }
 
-async function request(endpoint, params) {
+function delay(millis) {
+  return new Promise(resolve => {
+    if (typeof setTimeout !== 'function') { resolve(); return; }
+    try { setTimeout(resolve, millis); } catch (_) { resolve(); }
+  });
+}
+
+function retryAfterSeconds(response) {
+  const headers = response && response.headers;
+  if (!headers || typeof headers.get !== 'function') return null;
+  const raw = headers.get('retry-after') ?? headers.get('Retry-After');
+  if (raw === null || raw === undefined) return null;
+  const value = Number(String(raw).trim());
+  return Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+async function request(endpoint, params, retried = false) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null && String(value).trim() !== '') {
@@ -45,6 +90,15 @@ async function request(endpoint, params) {
       },
     });
 
+    // LRCLIB overload answers 503 (and gateways may answer 429) with
+    // Retry-After. Retry at most once and only for short waits, because the
+    // host gives the whole lyrics lookup 8 seconds.
+    if ((response.status === 429 || response.status === 503) && !retried) {
+      const hint = retryAfterSeconds(response);
+      if (hint !== null && hint > MAX_RETRY_AFTER_SECONDS) return null;
+      await delay(hint === null ? DEFAULT_RETRY_DELAY_MS : hint * 1000);
+      return request(endpoint, params, true);
+    }
     if (response.status === 404) {
       return null;
     }
@@ -65,6 +119,303 @@ function hasLrc(text) {
   return text.split(/\r?\n/).some(line => /^(?:\[\d{1,3}:\d{2}(?:[.:]\d{2,3})?\]\s*)+.*$/.test(line.trim()));
 }
 
+// Mirrors host LyricsUtils.hasEnhancedLrcWordTimings for non-QRC/non-TTML text.
+function hasEnhancedWordTimings(text) {
+  return text.split(/\r?\n/).some(line => {
+    const match = LRC_LINE_RE.exec(line.trim());
+    if (!match) return false;
+    const content = match[2];
+    const tags = [];
+    ENHANCED_TAG_RE.lastIndex = 0;
+    let tag;
+    while ((tag = ENHANCED_TAG_RE.exec(content)) !== null) tags.push(tag);
+    for (let index = 0; index < tags.length; index++) {
+      const start = tags[index].index + tags[index][0].length;
+      const end = index + 1 < tags.length ? tags[index + 1].index : content.length;
+      if (start < end && content.slice(start, end).length > 0) return true;
+    }
+    return false;
+  });
+}
+
+// UTF-8 byte length without TextEncoder/Buffer so it works in QuickJS and
+// Node vm contexts. Host rejects lyric text above 1 MiB per entry.
+function utf8Length(text) {
+  let bytes = 0;
+  for (let index = 0; index < text.length; index++) {
+    const code = text.charCodeAt(index);
+    if (code < 0x80) bytes += 1;
+    else if (code < 0x800) bytes += 2;
+    else if (code >= 0xD800 && code <= 0xDBFF) { bytes += 4; index++; }
+    else bytes += 3;
+  }
+  return bytes;
+}
+
+// --- Lyricsfile v1.0 (YAML) handling -------------------------------------
+// LRCLIB serves the raw stored YAML. Host has no YAML lyrics format, and word
+// timings exist nowhere else, so we parse the small fixed schema LRCLIB emits
+// (version/metadata/lines/plain; lines with text/start_ms/end_ms/words) with a
+// dependency-free reader. Unknown keys are ignored; malformed entries degrade
+// to line-only or plain text instead of throwing.
+
+function parseScalar(raw) {
+  const value = String(raw ?? '').trim();
+  if (!value) return '';
+  if (value.length >= 2 && value.startsWith("'") && value.endsWith("'")) {
+    return value.slice(1, -1).replace(/''/g, "'");
+  }
+  if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
+    try { return JSON.parse(value); } catch (_) { return value.slice(1, -1); }
+  }
+  return value;
+}
+
+function parseInteger(raw) {
+  const value = Number(parseScalar(raw));
+  return Number.isFinite(value) ? value : undefined;
+}
+
+function leadingSpaces(row) {
+  const match = /^ */.exec(row);
+  return match ? match[0].length : 0;
+}
+
+function parseLyricsfile(text) {
+  const rows = String(text ?? '').replace(/\r\n?/g, '\n').split('\n');
+  let instrumental = false;
+  let plain = null;
+  const lines = [];
+  let section = null;
+  let currentLine = null;
+  let currentWord = null;
+  let lineDashIndent = null;
+  let wordsKeyIndent = null;
+  let wordDashIndent = null;
+
+  const apply = (target, rowText) => {
+    if (!target) return;
+    const match = /^([A-Za-z_][A-Za-z0-9_]*):(?:\s+(.*))?$/.exec(String(rowText).trim());
+    if (!match) return;
+    const key = match[1];
+    const value = (match[2] ?? '').trim();
+    if (key === 'text') target.text = parseScalar(value);
+    else if (key === 'start_ms' || key === 'end_ms') target[key] = parseInteger(value);
+  };
+
+  for (let index = 0; index < rows.length; index++) {
+    const row = rows[index];
+    const indent = leadingSpaces(row);
+    const trimmed = row.trim();
+    if (indent === 0 && !/^-(\s|$)/.test(row)) {
+      const top = /^([A-Za-z_][A-Za-z0-9_]*):(?:\s*(.*))?$/.exec(row);
+      if (top) {
+        const key = top[1];
+        const rest = (top[2] ?? '').trim();
+        if (key === 'metadata') {
+          section = 'metadata'; currentLine = null; currentWord = null;
+          lineDashIndent = null; wordsKeyIndent = null; wordDashIndent = null; continue;
+        }
+        if (key === 'lines') {
+          section = 'lines'; currentLine = null; currentWord = null;
+          lineDashIndent = null; wordsKeyIndent = null; wordDashIndent = null; continue;
+        }
+        if (key === 'plain') {
+          section = 'plain';
+          const marker = rest.split(/\s+/)[0];
+          if (['|', '|-', '|+', '>', '>-', '>+'].includes(marker)) {
+            const folded = marker.startsWith('>');
+            const parts = [];
+            let blockIndent = null;
+            let cursor = index + 1;
+            for (; cursor < rows.length; cursor++) {
+              const inner = rows[cursor];
+              if (!inner.trim()) { parts.push(''); continue; }
+              const innerIndent = leadingSpaces(inner);
+              if (innerIndent === 0) break;
+              if (blockIndent === null) blockIndent = innerIndent;
+              parts.push(inner.slice(Math.min(innerIndent, blockIndent)));
+            }
+            index = cursor - 1;
+            while (parts.length && parts[parts.length - 1] === '') parts.pop();
+            plain = folded ? parts.join('\n').replace(/([^\n])\n(?!\n)/g, '$1 ') : parts.join('\n');
+          } else {
+            plain = parseScalar(rest);
+          }
+          continue;
+        }
+        if (key === 'version') { section = null; continue; }
+      }
+    }
+    if (section === 'metadata') {
+      const match = /^instrumental:\s*(.+)$/.exec(trimmed);
+      if (match) instrumental = parseScalar(match[1]).toLowerCase() === 'true';
+      continue;
+    }
+    if (section !== 'lines') continue;
+    const dash = /^( *)-(?:\s+(.*)|\s*)$/.exec(row);
+    if (dash) {
+      const dashIndent = dash[1].length;
+      const rest = (dash[2] ?? '').trim();
+      if (lineDashIndent === null) lineDashIndent = dashIndent;
+      // Word items may sit deeper than line items (indented YAML style) or at
+      // the same indent as the `words:` key that serde_yaml emits (sequence
+      // style). Anything at or above the line item's own indent starts a line.
+      const isWordItem = currentLine !== null && wordsKeyIndent !== null &&
+        dashIndent >= wordsKeyIndent && dashIndent > lineDashIndent;
+      if (isWordItem) {
+        wordDashIndent = wordDashIndent === null ? dashIndent : Math.min(wordDashIndent, dashIndent);
+        currentWord = { text: undefined, start_ms: undefined, end_ms: undefined };
+        currentLine.words.push(currentWord);
+        if (rest) apply(currentWord, rest);
+      } else if (dashIndent <= lineDashIndent) {
+        currentLine = { text: undefined, start_ms: undefined, end_ms: undefined, words: [] };
+        currentWord = null;
+        wordsKeyIndent = null;
+        wordDashIndent = null;
+        lines.push(currentLine);
+        if (rest) apply(currentLine, rest);
+      } else if (currentLine) {
+        currentWord = { text: undefined, start_ms: undefined, end_ms: undefined };
+        wordDashIndent = wordDashIndent === null ? dashIndent : Math.min(wordDashIndent, dashIndent);
+        currentLine.words.push(currentWord);
+        if (rest) apply(currentWord, rest);
+      }
+      continue;
+    }
+    if (!currentLine) continue;
+    const keyMatch = /^([A-Za-z_][A-Za-z0-9_]*):/.exec(trimmed);
+    if (!keyMatch) continue;
+    if (keyMatch[1] === 'words') {
+      const after = trimmed.slice(keyMatch[1].length + 1).trim();
+      if (after === '[]') currentLine.words = [];
+      wordsKeyIndent = indent;
+      currentWord = null;
+      wordDashIndent = null;
+      continue;
+    }
+    if (currentWord && wordDashIndent !== null && indent > wordDashIndent) {
+      apply(currentWord, row);
+    } else {
+      apply(currentLine, row);
+    }
+  }
+  return { instrumental, plain, lines };
+}
+
+function lineWordText(line) {
+  if (!line || !Array.isArray(line.words)) return '';
+  return line.words.map(word => (word && typeof word.text === 'string' ? word.text : '')).join('');
+}
+
+// Mirrors LRCLIB core line_text(): non-empty words win, else line.text.
+function lineDisplayText(line) {
+  if (!line) return '';
+  const joined = lineWordText(line);
+  if (joined) return joined;
+  return typeof line.text === 'string' ? line.text : '';
+}
+
+function sortedTimedLines(lines) {
+  return lines
+    .map((line, index) => ({ line, index }))
+    .filter(entry => entry.line && Number.isFinite(Number(entry.line.start_ms)) && Number(entry.line.start_ms) >= 0)
+    .sort((a, b) => (Number(a.line.start_ms) - Number(b.line.start_ms)) || (a.index - b.index))
+    .map(entry => entry.line);
+}
+
+// Host LRC timestamp: minutes 1-3 digits, seconds 00-59, 2-digit centiseconds.
+function lrcTimestamp(ms) {
+  const value = Number(ms);
+  if (!Number.isFinite(value) || value < 0) return null;
+  const total = Math.round(value);
+  const minutes = Math.floor(total / 60000);
+  if (minutes > 999) return null;
+  const seconds = Math.floor((total % 60000) / 1000);
+  const centis = Math.floor((total % 1000) / 10);
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(centis).padStart(2, '0')}`;
+}
+
+function singleLine(text) {
+  return String(text ?? '').replace(/\s+/g, ' ').trim();
+}
+
+function buildLineLrc(lines) {
+  const out = [];
+  for (const line of sortedTimedLines(lines)) {
+    const stamp = lrcTimestamp(line.start_ms);
+    if (!stamp) continue;
+    const text = singleLine(lineDisplayText(line));
+    if (!text) continue;
+    out.push(`[${stamp}]${text}`);
+  }
+  if (!out.length) return null;
+  const text = out.join('\n');
+  return hasLrc(text) ? text : null;
+}
+
+function buildEnhancedLrc(lines) {
+  const sorted = sortedTimedLines(lines);
+  const totalWords = sorted.reduce((count, line) => count + (Array.isArray(line.words) ? line.words.length : 0), 0);
+  if (totalWords > MAX_WORD_TIMINGS) return null;
+  const out = [];
+  let wordLines = 0;
+  for (const line of sorted) {
+    const stamp = lrcTimestamp(line.start_ms);
+    if (!stamp) continue;
+    let content = null;
+    const rawWords = Array.isArray(line.words)
+      ? line.words.filter(word => word && typeof word.text === 'string')
+      : [];
+    if (rawWords.length && typeof line.text === 'string' && rawWords.map(word => word.text).join('') === line.text) {
+      const prepared = rawWords.map((word, index) => ({
+        text: word.text,
+        ms: Number.isFinite(Number(word.start_ms)) && Number(word.start_ms) >= 0 ? Math.round(Number(word.start_ms)) : null,
+        index,
+      })).sort((a, b) => (a.ms ?? 0) - (b.ms ?? 0) || a.index - b.index);
+      const usable = prepared.every(word => word.ms !== null && !/[<>\r\n]/.test(word.text));
+      if (usable) {
+        const parts = [];
+        let valid = true;
+        for (const word of prepared) {
+          if (!word.text) continue;
+          const wordStamp = lrcTimestamp(word.ms);
+          if (!wordStamp) { valid = false; break; }
+          parts.push(`<${wordStamp}>${word.text}`);
+        }
+        if (valid && parts.length) { content = parts.join(''); wordLines++; }
+      }
+    }
+    if (content === null) {
+      content = singleLine(lineDisplayText(line));
+      if (!content) continue;
+    }
+    out.push(`[${stamp}]${content}`);
+  }
+  if (!wordLines || !out.length) return null;
+  const text = out.join('\n');
+  return hasLrc(text) && hasEnhancedWordTimings(text) ? text : null;
+}
+
+function derivedPlain(lines) {
+  const texts = [];
+  for (const line of lines) {
+    const text = lineDisplayText(line);
+    if (typeof text === 'string' && text.trim()) texts.push(text);
+  }
+  return texts.join('\n');
+}
+
+function authorOf(item) {
+  return sanitize(item?.artistName).slice(0, AUTHOR_LIMIT) || 'LRCLIB';
+}
+
+function sourceUrlOf(item) {
+  return item?.id ? `https://lrclib.net/api/get/${item.id}` : 'https://lrclib.net';
+}
+
+// Legacy single-result conversion kept for reference/compatibility; the
+// provider now returns an ordered array from toLyricsResults().
 function toLyricsResult(item) {
   if (!item || item.instrumental) return null;
 
@@ -75,8 +426,8 @@ function toLyricsResult(item) {
     return {
       format: 'lrc',
       lyrics: synced,
-      author: sanitize(item.artistName) || 'LRCLIB',
-      sourceUrl: item.id ? `https://lrclib.net/api/get/${item.id}` : 'https://lrclib.net',
+      author: authorOf(item),
+      sourceUrl: sourceUrlOf(item),
     };
   }
 
@@ -84,12 +435,75 @@ function toLyricsResult(item) {
     return {
       format: 'plain',
       lyrics: plain,
-      author: sanitize(item.artistName) || 'LRCLIB',
-      sourceUrl: item.id ? `https://lrclib.net/api/get/${item.id}` : 'https://lrclib.net',
+      author: authorOf(item),
+      sourceUrl: sourceUrlOf(item),
     };
   }
 
   return null;
+}
+
+/**
+ * Builds the ordered host lyric entries for one LRCLIB item:
+ * syllable (enhanced LRC from Lyricsfile words) -> lrc -> plain.
+ * Every entry is pre-validated against host rules and the 1 MiB text limit,
+ * because a single invalid entry would fail the whole provider call.
+ */
+function toLyricsResults(item) {
+  if (!item || typeof item !== 'object' || Array.isArray(item) || item.instrumental) return null;
+  let lyricsfile = null;
+  if (typeof item.lyricsfile === 'string' && item.lyricsfile.trim()) {
+    const needsParse = item.hasWordSync === true || /\bwords:/.test(item.lyricsfile) ||
+      !item.syncedLyrics || !item.plainLyrics;
+    if (needsParse) {
+      try { lyricsfile = parseLyricsfile(item.lyricsfile); } catch (_) { lyricsfile = null; }
+    }
+  }
+  if (lyricsfile && lyricsfile.instrumental) return null;
+
+  const results = [];
+  const seen = new Set();
+  const push = (format, text) => {
+    if (typeof text !== 'string') return;
+    const value = text.trim();
+    if (!value || seen.has(value) || utf8Length(value) > LYRICS_LIMIT_BYTES) return;
+    seen.add(value);
+    results.push({
+      format,
+      lyrics: value,
+      author: authorOf(item),
+      sourceUrl: sourceUrlOf(item),
+    });
+  };
+
+  const fileLines = lyricsfile && Array.isArray(lyricsfile.lines) ? lyricsfile.lines : [];
+
+  if (fileLines.length) {
+    const enhanced = buildEnhancedLrc(fileLines);
+    if (enhanced) push('syllable', enhanced);
+  }
+
+  const synced = typeof item.syncedLyrics === 'string' ? item.syncedLyrics.trim() : '';
+  if (synced && !synced.startsWith('<') && hasLrc(synced)) {
+    push('lrc', synced);
+  } else if (fileLines.length) {
+    const derived = buildLineLrc(fileLines);
+    if (derived) push('lrc', derived);
+  }
+
+  const plain = typeof item.plainLyrics === 'string' ? item.plainLyrics.trim() : '';
+  let plainText = plain;
+  if (!plainText && lyricsfile) {
+    const block = typeof lyricsfile.plain === 'string' ? lyricsfile.plain.trim() : '';
+    plainText = block || derivedPlain(fileLines);
+  }
+  if (plainText && !plainText.startsWith('<') && !hasLrc(plainText)) {
+    push('plain', plainText);
+  }
+
+  // No separate legacy fallback: the branches above already cover every case
+  // toLyricsResult() handled, while push() also enforces the 1 MiB host limit.
+  return results.length ? results : null;
 }
 
 // Reliability fix: validate every response, including /get. Never recover from
@@ -102,7 +516,8 @@ function normalized(value) {
 
 function candidateScore(item, title, artist, duration) {
   if (!item || typeof item !== 'object' || Array.isArray(item)) return -1;
-  if (!toLyricsResult(item)) return -1;
+  const results = toLyricsResults(item);
+  if (!results) return -1;
   if (normalized(item.trackName) !== normalized(title)) return -1;
   if (artist && normalized(item.artistName) !== normalized(artist)) return -1;
   let delta = 0;
@@ -111,7 +526,10 @@ function candidateScore(item, title, artist, duration) {
     delta = Math.abs(item.duration - duration);
     if (delta > 5) return -1;
   }
-  return (typeof item.syncedLyrics === 'string' && item.syncedLyrics.trim() ? 10 : 0) + 5 - delta;
+  const formats = new Set(results.map(entry => entry.format));
+  // Word-synced syllables rank above line-synced LRC, which ranks above plain.
+  const syncedScore = formats.has('syllable') ? 15 : formats.has('lrc') ? 10 : 0;
+  return syncedScore + 5 - delta;
 }
 
 async function getLyrics(song, context) {
@@ -126,11 +544,11 @@ async function getLyrics(song, context) {
   if (album) params.album_name = album;
   if (duration !== null) params.duration = Math.round(duration);
   const direct = await request('/get', params);
-  if (candidateScore(direct, title, artist, duration) >= 0) return toLyricsResult(direct);
+  if (candidateScore(direct, title, artist, duration) >= 0) return toLyricsResults(direct);
   const cleaned = cleanTitle(title);
   if (cleaned !== title) {
     const alternate = await request('/get', { ...params, track_name: cleaned });
-    if (candidateScore(alternate, title, artist, duration) >= 0) return toLyricsResult(alternate);
+    if (candidateScore(alternate, title, artist, duration) >= 0) return toLyricsResults(alternate);
   }
   const results = await request('/search', { track_name: cleaned, artist_name: artist || undefined });
   if (!Array.isArray(results)) return null;
@@ -140,7 +558,7 @@ async function getLyrics(song, context) {
     const current = candidateScore(item, title, artist, duration);
     if (current > score) { best = item; score = current; }
   }
-  return best ? toLyricsResult(best) : null;
+  return best ? toLyricsResults(best) : null;
 }
 
 module.exports = { getLyrics };

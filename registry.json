@@ -4,11 +4,11 @@
     "rule_2": "Be honest in everything",
     "rule_3": "Be meticulous in everything",
     "rule_4": "Dont replace or delete code, coment and explain what and why, the write your change below",
-    "explanation": "Audio guard update: reject explicit upstream track-ID mismatches in TIDAL/Qobuz/JioSaavn; validate requested TIDAL track ID. Package versions and hashes synchronized. Synthetic regression tests passed; subscriber-account live playback not tested. Existing experimental Canvas limitations remain.\n\nDeezer metadata candidate: added moe.rukamori.provider.deezer 1.0.0 (keyless api.deezer.com metadata enrichment: genres, label, UPC, release date, ISRC, BPM, contributor credits when published, artwork, link). Exact identity, recording qualifiers preserved, 5-second duration tolerance, error 800 clean miss, quota/busy retry once. Synthetic tests passed; live device verification pending."
+    "explanation": "Audio guard update: reject explicit upstream track-ID mismatches in TIDAL/Qobuz/JioSaavn; validate requested TIDAL track ID. Package versions and hashes synchronized. Synthetic regression tests passed; subscriber-account live playback not tested. Existing experimental Canvas limitations remain.\n\nDeezer metadata candidate: added moe.rukamori.provider.deezer 1.0.0 (keyless api.deezer.com metadata enrichment: genres, label, UPC, release date, ISRC, BPM, contributor credits when published, artwork, link). Exact identity, recording qualifiers preserved, 5-second duration tolerance, error 800 clean miss, quota/busy retry once. Synthetic tests passed; live device verification pending.\n\nLRCLIB 1.1.0: parse LRCLIB Lyricsfile v1.0 (word timings) into host 'syllable' enhanced LRC, derive line-synced LRC and plain text from Lyricsfile-only rows, return ordered entries (syllable -> lrc -> plain), validate against host regex/1 MiB limits, retry 429/503 once when Retry-After is short. 32 Node tests; QuickJS host-shim probe passes. Android UAT pending."
   },
   "name": "VoidModules",
   "version": 2,
-  "updated_at": "2026-12-14T19:15:00Z",
+  "updated_at": "2026-12-14T19:40:00Z",
   "extensions": [
     {
       "id": "moe.rukamori.provider.tidal",
@@ -105,30 +105,32 @@
       "id": "moe.rukamori.provider.lrclib",
       "name": "lrclib",
       "display_name": "LRCLIB",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "author": "mjurran-zaba",
-      "description": "Synced LRC and plain lyrics from LRCLIB. Conservative title/artist matching and 5-second duration tolerance; live/remix/remaster identity is preserved. No account required. Device validation pending.",
+      "description": "Synced LRC, word-timed enhanced LRC (syllable) from LRCLIB Lyricsfile, and plain lyrics. Conservative title/artist matching and 5-second duration tolerance; live/remix/remaster identity is preserved. Results are ordered word-synced, then line-synced, then plain. No account required. Device validation pending.",
       "download_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/dist/lrclib.arch",
-      "sha256": "93acd5db8603ed08b185d78fe671ed41311d1c55078565ed3ebf81d0afde4884",
+      "sha256": "d4a8136fffa8b5f445e389f8e783cc9c7c7b5c133deaa5a102022182bb77d0f9",
       "icon_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/icon/lrclib.png",
       "category": "lyrics",
       "tags": [
         "lrclib",
         "lyrics",
         "synced",
+        "word-sync",
         "lrc",
         "free"
       ],
       "labels": [
         "Lyrics",
         "Synced LRC",
+        "Word Sync",
         "Free"
       ],
       "capabilities": [
         "getLyrics"
       ],
       "downloads": 0,
-      "updated_at": "2026-12-06T22:45:03Z"
+      "updated_at": "2026-12-14T19:40:00Z"
     },
     {
       "id": "moe.voidtune.provider.spotify",

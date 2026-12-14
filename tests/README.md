@@ -22,7 +22,7 @@ python -m pip install quickjs==1.19.4
 python tests/quickjs_probe.py /path/to/VoidTune
 ```
 
-Reads actual `module-host.js` from the supplied checkout, substitutes native transport only, and checks success/no-result paths. Cases: LRCLIB (hit / identity mismatch), BetterLyrics Canvas (video / static-only), Deezer (hit with track+album detail / title mismatch). This is a local QuickJS run, not Android UAT. Recheck installed package version if reproducing in another environment. The host checkout commit must be recorded with results. No device or real network is exercised here.
+Reads actual `module-host.js` from the supplied checkout, substitutes native transport only, and checks success/no-result paths. Cases: LRCLIB (hit / Lyricsfile word-sync syllable / identity mismatch), BetterLyrics Canvas (video / static-only), Deezer (hit with track+album detail / title mismatch). This is a local QuickJS run, not Android UAT. Recheck installed package version if reproducing in another environment. The host checkout commit must be recorded with results. No device or real network is exercised here.
 
 Opt-in live probe, outside CI:
 

@@ -20,7 +20,17 @@ deezer_track = {'id': 123, 'title': 'Song', 'isrc': 'USUM72409273',
 deezer_album = {'id': 456, 'title': 'Album', 'upc': '602475093060', 'label': 'Label',
                 'release_date': '2024-08-16', 'genres': {'data': [{'name': 'Pop'}]},
                 'artist': {'id': 1, 'name': 'Artist'}}
+lrclib_word = {'id': 2, 'trackName': 'Song', 'artistName': 'Artist', 'duration': 180,
+                'instrumental': False, 'hasWordSync': True, 'syncedLyrics': None,
+                'plainLyrics': None,
+                'lyricsfile': "version: '1.0'\nmetadata:\n  title: Song\n  artist: Artist\n"
+                              "  duration_ms: 180000\n  instrumental: false\nlines:\n"
+                              "- text: Hello world\n  start_ms: 1000\n  end_ms: 2500\n"
+                              "  words:\n  - text: 'Hello '\n    start_ms: 1000\n"
+                              "    end_ms: 1500\n  - text: world\n    start_ms: 1500\n"
+                              "    end_ms: 2500\n"}
 cases = [
+    ('lrclib', 'getLyrics', lrclib_word, True),
     ('lrclib', 'getLyrics', {'id': 1, 'trackName': 'Song', 'artistName': 'Artist',
                            'duration': 180, 'syncedLyrics': '[00:01.00]Hello'}, True),
     ('lrclib', 'getLyrics', {'id': 1, 'trackName': 'Wrong', 'artistName': 'Artist',
