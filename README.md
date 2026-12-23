@@ -102,6 +102,10 @@ Refresh the catalog, then explicitly install or update the Apple Music, LRCLIB a
 | **TIDAL** | Audio Provider | FLAC, Hi-Res FLAC (DASH), AAC | TIDAL subscription |
 | **Qobuz** | Audio Provider | FLAC up to 24-bit/192 kHz, MP3 320 kbps | Qobuz subscription |
 
+### Local research prototype — MusicBrainz (not cataloged)
+
+`extension/musicbrainz/` contains an experimental metadata-provider candidate using MusicBrainz Web Service 2. It is source-only: **not listed in `registry.json`, not in `dist/`, and not installable from the catalog**. Node fixture tests and a mocked QuickJS host-shim probe pass; live endpoint access, data/provenance review, and Android UAT are still pending. This candidate is not a supported or release-ready module, and it does not merge fields from other providers.
+
 Modules resolve audio streams, lyrics, metadata, and canvas animations for VoidTune's native player engine.
 
 ## Submit your module
