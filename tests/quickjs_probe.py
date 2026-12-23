@@ -40,6 +40,22 @@ apple_album = {'wrapperType': 'collection', 'collectionType': 'Album', 'collecti
                'artistName': 'Artist', 'collectionName': 'Album',
                'copyright': '\u2117 2024 Example Records',
                'releaseDate': '2024-08-16T07:00:00Z'}
+mb_recording_id = '11111111-1111-4111-8111-111111111111'
+mb_release = {'id': '22222222-2222-4222-8222-222222222222', 'title': 'Album',
+              'date': '2024-08-16', 'status': 'Official', 'barcode': '0601234567890',
+              'artist-credit': [{'name': 'Album Artist', 'joinphrase': '',
+                                 'artist': {'name': 'Album Artist'} }],
+              'release-group': {'id': '33333333-3333-4333-8333-333333333333',
+                                'title': 'Album'}}
+mb_recording = {'id': mb_recording_id, 'title': 'Song', 'length': 180000,
+                'artist-credit': [{'name': 'Artist', 'joinphrase': '',
+                                   'artist': {'name': 'Artist'}}],
+                'artist-credit-phrase': 'Artist', 'first-release-date': '2024-08-16',
+                'aliases': [], 'genres': [{'name': 'Pop'}], 'isrcs': ['USUM72409273'],
+                'releases': [mb_release]}
+mb_search = {'id': mb_recording_id, 'title': 'Song', 'length': 180000, 'score': 100,
+             'artist-credit': [{'name': 'Artist', 'joinphrase': '',
+                                'artist': {'name': 'Artist'}}]}
 cases = [
     ('lrclib', 'getLyrics', lrclib_word, True),
     ('lrclib', 'getLyrics', {'id': 1, 'trackName': 'Song', 'artistName': 'Artist',
@@ -54,6 +70,8 @@ cases = [
     ('deezer', 'getTrackMetadata', {'track': {**deezer_track, 'title': 'Wrong'}, 'album': deezer_album}, False),
     ('apple', 'getTrackMetadata', {'song': apple_song, 'album': apple_album}, True),
     ('apple', 'getTrackMetadata', {'song': {**apple_song, 'trackName': 'Wrong'}, 'album': apple_album}, False),
+    ('musicbrainz', 'getTrackMetadata', {'search': [mb_search], 'detail': mb_recording}, True),
+    ('musicbrainz', 'getTrackMetadata', {'search': [{**mb_search, 'title': 'Wrong'}], 'detail': mb_recording}, False),
 ]
 for name, capability, payload, expected in cases:
     context = quickjs.Context()
@@ -81,12 +99,21 @@ for name, capability, payload, expected in cases:
                 response = {'resultCount': 1, 'results': [payload['album']]}
             else:
                 raise AssertionError('unexpected Apple URL ' + value['url'])
+        if name == 'musicbrainz':
+            if '/recording/?' in value['url']:
+                response = {'recordings': payload['search']}
+            elif '/recording/' in value['url']:
+                response = payload['detail']
+            else:
+                raise AssertionError('unexpected MusicBrainz URL ' + value['url'])
         text = json.dumps(response)
         return json.dumps({'ok': True, 'status': 200, 'url': value['url'],
                            'headers': {}, 'text': text,
                            'base64': base64.b64encode(text.encode()).decode()})
 
     context.add_callable('__transport', transport)
+    context.eval('globalThis.__moduleDelay=request=>JSON.parse(request).millis>=12000?new Promise(()=>{}):Promise.resolve();'
+                 'globalThis.__moduleTimerCreate=()=>{};globalThis.__moduleClearTimer=()=>{};globalThis.__moduleAbort=()=>{};')
     context.eval('globalThis.__moduleFetch=async request=>__transport(request);')
     context.eval(host.read_text())
     context.eval('var module={exports:{}};var answer;var failure;')
@@ -102,5 +129,7 @@ for name, capability, payload, expected in cases:
     assert serialized is not None, 'Promise did not settle'
     assert (json.loads(serialized) is not None) == expected
     assert len(calls) <= 3
+    if name == 'musicbrainz':
+        assert len(calls) == 2, 'MusicBrainz search/lookup uses two paced, mocked requests'
     print('PASS', name, 'expected_result=' + str(expected), 'requests=' + str(len(calls)))
 print('PASS: full host JavaScript shim + mocked native transport in local QuickJS. Not Android UAT.')

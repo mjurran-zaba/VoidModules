@@ -1,0 +1,33 @@
+{
+  "format": "archivetune.module",
+  "formatVersion": 1,
+  "apiVersion": 1,
+  "entry": "provider.js",
+  "module": {
+    "id": "moe.rukamori.provider.musicbrainz",
+    "name": "musicbrainz",
+    "displayName": "MusicBrainz Metadata (Experimental)",
+    "icon": "icon.png",
+    "version": "0.1.0",
+    "author": "VoidModules contributors",
+    "description": "Experimental, keyless metadata enrichment from MusicBrainz's public recording catalog. Can return verified artist credits, release date, genres, one unambiguous ISRC, a unique release-group album title, and album artist/UPC only for an exact release match. Exact identity and duration checks fail closed; not a streaming or lyrics provider. Local fixture tests only; live endpoint and Android verification pending.",
+    "homepage": "https://musicbrainz.org",
+    "repository": "https://github.com/mjurran-zaba/VoidModules",
+    "license": "GPL-3.0",
+    "type": [
+      "metadata_provider"
+    ],
+    "requiredRuntimeFeatures": [
+      "fetch@1"
+    ],
+    "labels": [
+      "MusicBrainz",
+      "Open Data",
+      "Metadata",
+      "Experimental"
+    ],
+    "capabilities": [
+      "getTrackMetadata"
+    ]
+  }
+}
