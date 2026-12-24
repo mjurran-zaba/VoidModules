@@ -1,6 +1,6 @@
 # ccMixter combined Android UAT handoff
 
-**Status: NOT RUN.** This is the single combined device session checklist, not a test result or legal approval. Keep the candidate local; it is deliberately absent from `registry.json`.
+**Status: NOT RUN.** This is the single combined device session checklist, not a test result or legal approval. The candidate is now listed in `registry.json` as Experimental; catalog visibility is not a test result, production approval, or legal clearance.
 
 **Scope decision:** the VoidTune host-side attribution-persistence change is deferred. The current host can still be UATed with the post-restart offline-attribution limitation recorded as a known gap; that row must not be marked as passed.
 
@@ -19,7 +19,7 @@
 
 1. Have an Android build that accepts the three required runtime features and `onPlaybackError`; record the exact app version/build and Android version.
 2. Identify one host-catalog track whose title, artist, and (when available) duration match an actual ccMixter Query API item with an accepted CC BY license and a direct, non-preview MP3 or FLAC. Record the ccMixter upload ID, item page, license URL/version, and file type. Do not assume the fixture above exists in the host catalog.
-3. Capture the package SHA above and install this local `.arch` through the app's module-import UI. Do not register or publish it during UAT.
+3. Refresh the modules catalog, verify the Experimental ccMixter v0.1.1 listing and SHA above, then explicitly install/update it. If the catalog cache has not refreshed yet, use the handoff `.arch` file. A listing or install is not UAT or rights approval.
 4. Remember that searches send the host song's title/artist to the public ccMixter API; review the [ccMixter Terms](https://ccmixter.org/terms) and [Privacy Policy](https://ccmixter.org/privacy). No credentials are used by the candidate.
 5. Ensure a controlled network is available for the online cases. Have a second, obviously non-matching host song ready for negative identity checks. Do not distribute/export any downloaded file as part of the test.
 
@@ -47,7 +47,7 @@ Record one outcome per row, plus app/build, Android device, date/time, package h
 - Same-process offline attribution: **PENDING**
 - Attribution after process restart: **KNOWN GAP / PENDING DEVICE CONFIRMATION**
 - Human rights review for the specific upload and offline use: **PENDING**
-- Registry/release approval: **NOT GRANTED**
+- Registry listing: **EXPERIMENTAL**; production/UAT/legal approval: **NOT GRANTED**
 
 ## Known integration boundary
 
