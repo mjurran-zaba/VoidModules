@@ -56,6 +56,16 @@ mb_recording = {'id': mb_recording_id, 'title': 'Song', 'length': 180000,
 mb_search = {'id': mb_recording_id, 'title': 'Song', 'length': 180000, 'score': 100,
              'artist-credit': [{'name': 'Artist', 'joinphrase': '',
                                 'artist': {'name': 'Artist'}}]}
+ccmixter_record = {
+    'upload_id': 670, 'upload_name': 'Song', 'user_name': 'artist', 'user_real_name': 'Artist',
+    'file_page_url': 'https://ccmixter.org/files/artist/670', 'license_name': 'Attribution (2.5)',
+    'license_url': 'http://creativecommons.org/licenses/by/2.5/',
+    'files': [{'file_upload': 670, 'file_nicname': 'mp3',
+               'file_format_info': {'media-type': 'audio', 'default-ext': 'mp3', 'mime_type': 'audio/mpeg',
+                                    'sr': '44k', 'ps': '3:00', 'br': '192kbps'},
+               'file_extra': {'sha1': 'fixture'}, 'file_is_remote': 0,
+               'download_url': 'https://ccmixter.org/content/artist/song.mp3', 'file_rawsize': 3269770}],
+}
 cases = [
     ('lrclib', 'getLyrics', lrclib_word, True),
     ('lrclib', 'getLyrics', {'id': 1, 'trackName': 'Song', 'artistName': 'Artist',
@@ -72,6 +82,8 @@ cases = [
     ('apple', 'getTrackMetadata', {'song': {**apple_song, 'trackName': 'Wrong'}, 'album': apple_album}, False),
     ('musicbrainz', 'getTrackMetadata', {'search': [mb_search], 'detail': mb_recording}, True),
     ('musicbrainz', 'getTrackMetadata', {'search': [{**mb_search, 'title': 'Wrong'}], 'detail': mb_recording}, False),
+    ('ccmixter', 'getTrackMetadata', {'record': ccmixter_record}, True),
+    ('ccmixter', 'getTrackMetadata', {'record': ccmixter_record}, False),
 ]
 for name, capability, payload, expected in cases:
     context = quickjs.Context()
@@ -106,6 +118,10 @@ for name, capability, payload, expected in cases:
                 response = payload['detail']
             else:
                 raise AssertionError('unexpected MusicBrainz URL ' + value['url'])
+        if name == 'ccmixter':
+            if 'ccmixter.org/api/query?' not in value['url']:
+                raise AssertionError('unexpected ccMixter URL ' + value['url'])
+            response = [payload['record']]
         text = json.dumps(response)
         return json.dumps({'ok': True, 'status': 200, 'url': value['url'],
                            'headers': {}, 'text': text,
@@ -118,9 +134,30 @@ for name, capability, payload, expected in cases:
     context.eval(host.read_text())
     context.eval('var module={exports:{}};var answer;var failure;')
     context.eval((root / 'extension' / name / 'provider.js').read_text())
-    context.eval('module.exports.' + capability +
-                 '({title:"Song",artists:["Artist"],duration:180})'
-                 '.then(x=>answer=JSON.stringify(x)).catch(e=>failure=String(e));')
+    if name == 'ccmixter':
+        enabled = 'true' if expected else 'false'
+        context.eval('''(async()=>{try{
+            const song={id:'host-song-670',title:'Song',artists:['Artist'],duration:180};
+            if(%s){
+                const tracks=await module.exports.searchTracks('Song Artist',1,{song});
+                if(!tracks.length)throw new Error('ccMixter search returned no candidate');
+                const stream=await module.exports.getTrackStreamUrl(tracks[0].id,undefined,{track:tracks[0],song});
+                if(stream.mimeType!=='audio/mpeg')throw new Error('ccMixter stream did not resolve as MP3');
+                if(!stream.rightsAttribution||stream.rightsAttribution.licenseName!=='CC BY 2.5'||
+                    stream.rightsAttribution.sourceName!=='ccMixter')throw new Error('ccMixter stream attribution snapshot was not emitted');
+                const metadata=await module.exports.getTrackMetadata(song);
+                if(!metadata||!metadata.description.includes('CC BY 2.5'))throw new Error('ccMixter attribution was not exposed');
+                await module.exports.onPlaybackError({trackId:tracks[0].id},{song});
+                if(await module.exports.getTrackMetadata(song)!==null)throw new Error('ccMixter attribution survived failed playback');
+                answer=JSON.stringify(metadata);
+            }else{
+                answer=JSON.stringify(await module.exports.getTrackMetadata(song));
+            }
+        }catch(error){failure=String(error&&error.stack||error);}})();''' % enabled)
+    else:
+        context.eval('module.exports.' + capability +
+                     '({title:"Song",artists:["Artist"],duration:180})'
+                     '.then(x=>answer=JSON.stringify(x)).catch(e=>failure=String(e));')
     for _ in range(200):
         if not context.execute_pending_job():
             break
