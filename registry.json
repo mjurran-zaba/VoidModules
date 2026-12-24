@@ -4,7 +4,7 @@
     "rule_2": "Be honest in everything",
     "rule_3": "Be meticulous in everything",
     "rule_4": "Dont replace or delete code, coment and explain what and why, the write your change below",
-    "explanation": "Audio guard update: reject explicit upstream track-ID mismatches in TIDAL/Qobuz/JioSaavn; validate requested TIDAL track ID. Package versions and hashes synchronized. Synthetic regression tests passed; subscriber-account live playback not tested. Existing experimental Canvas limitations remain.\n\nDeezer metadata candidate: added moe.rukamori.provider.deezer 1.0.0 (keyless api.deezer.com metadata enrichment: genres, label, UPC, release date, ISRC, BPM, contributor credits when published, artwork, link). Exact identity, recording qualifiers preserved, 5-second duration tolerance, error 800 clean miss, quota/busy retry once. Synthetic tests passed; live device verification pending.\n\nLRCLIB 1.1.0: parse LRCLIB Lyricsfile v1.0 (word timings) into host 'syllable' enhanced LRC, derive line-synced LRC and plain text from Lyricsfile-only rows, return ordered entries (syllable -> lrc -> plain), validate against host regex/1 MiB limits, retry 429/503 once when Retry-After is short. 32 Node tests; QuickJS host-shim probe passes. Android UAT pending.\n\nApple Music metadata candidate (Tier 1, keyless): added moe.rukamori.provider.apple 1.0.0 using the public iTunes Search/Lookup API (no account, token, or key). Maps title, artists, album, albumArtist, release date, genre, explicit flag, artwork, artwork link, and album copyright. Exact normalized title/artist identity with a 5-second duration tolerance when known; record qualifiers preserved. No ISRC/UPC/label/BPM/credits are claimed because the keyless API does not expose them. Storefront setting defaults to US. Synthetic tests passed; Android device verification pending.\n\nSanitize patch: apple 1.0.1, deezer 1.0.1, lrclib 1.1.1. sanitize() now replaces lone UTF-16 surrogates with U+FFFD and folds control characters before URL building; QuickJS encodeURIComponent / host URL parser threw URIError for unpaired surrogates, escaping providers as failed calls (confirmed in the QuickJS host shim). Apple also clamps search term fields to 256 chars. No behavior change for well-formed input. 100 Node tests and 9 QuickJS probe cases pass."
+    "explanation": "Audio guard update: reject explicit upstream track-ID mismatches in TIDAL/Qobuz/JioSaavn; validate requested TIDAL track ID. Package versions and hashes synchronized. Synthetic regression tests passed; subscriber-account live playback not tested. Existing experimental Canvas limitations remain.\n\nDeezer metadata candidate: added moe.rukamori.provider.deezer 1.0.0 (keyless api.deezer.com metadata enrichment: genres, label, UPC, release date, ISRC, BPM, contributor credits when published, artwork, link). Exact identity, recording qualifiers preserved, 5-second duration tolerance, error 800 clean miss, quota/busy retry once. Synthetic tests passed; live device verification pending.\n\nLRCLIB 1.1.0: parse LRCLIB Lyricsfile v1.0 (word timings) into host 'syllable' enhanced LRC, derive line-synced LRC and plain text from Lyricsfile-only rows, return ordered entries (syllable -> lrc -> plain), validate against host regex/1 MiB limits, retry 429/503 once when Retry-After is short. 32 Node tests; QuickJS host-shim probe passes. Android UAT pending.\n\nApple Music metadata candidate (Tier 1, keyless): added moe.rukamori.provider.apple 1.0.0 using the public iTunes Search/Lookup API (no account, token, or key). Maps title, artists, album, albumArtist, release date, genre, explicit flag, artwork, artwork link, and album copyright. Exact normalized title/artist identity with a 5-second duration tolerance when known; record qualifiers preserved. No ISRC/UPC/label/BPM/credits are claimed because the keyless API does not expose them. Storefront setting defaults to US. Synthetic tests passed; Android device verification pending.\n\nSanitize patch: apple 1.0.1, deezer 1.0.1, lrclib 1.1.1. sanitize() now replaces lone UTF-16 surrogates with U+FFFD and folds control characters before URL building; QuickJS encodeURIComponent / host URL parser threw URIError for unpaired surrogates, escaping providers as failed calls (confirmed in the QuickJS host shim). Apple also clamps search term fields to 256 chars. No behavior change for well-formed input. 100 Node tests and 9 QuickJS probe cases pass.\n\nccMixter 0.1.1 added to the registry as Experimental. Package SHA-256 is synchronized with dist/ccmixter.arch. The provider accepts only per-item CC BY metadata and direct ccMixter-hosted non-preview MP3/FLAC; uploader rights are not independently verified. Android UAT, live audio/Range/offline validation, and item-specific rights review remain pending. VoidTune v0.0.3 ignores the optional stream-bound rightsAttribution payload, so offline attribution after process restart remains a known gap. MusicBrainz remains intentionally unregistered as a research prototype pending live/data and device review."
   },
   "name": "VoidModules",
   "version": 2,
@@ -241,6 +241,40 @@
       ],
       "capabilities": [
         "getTrackMetadata"
+      ],
+      "downloads": 0,
+      "updated_at": "2026-12-14T20:35:00Z"
+    },
+    {
+      "id": "moe.rukamori.provider.ccmixter",
+      "name": "ccmixter",
+      "display_name": "ccMixter (Experimental)",
+      "version": "0.1.1",
+      "author": "VoidModules contributors",
+      "description": "Experimental ccMixter audio provider. Searches the public Query API and accepts only per-item CC BY metadata plus direct ccMixter-hosted, non-preview MP3/FLAC files. Exposes the track page and attribution (including any featured artist supplied by the API) in VoidTune Media Info only after this provider resolves that same host song to a specific upload and the metadata still matches. A matching stream response also carries a structured rightsAttribution snapshot for hosts that support completed-download persistence; the current VoidTune download flow does not consume or persist it. VoidTune's metadata providers are first-success, not field-merged, so this result can take precedence over other enrichment or be hidden by an earlier provider. Unofficial; not affiliated with or endorsed by ccMixter or ArtisTech Media. No account is used; search requests send the host song's title/artist to the public Query API. Uploader rights are not independently verified. Full offline listening requires VoidTune's explicit completed-download flow; playback cache is not a download. The selected-song Media Info association remains in provider-engine memory and offline Media Info after process restart is not guaranteed. Direct audio-byte, Range/resume, and Android offline UAT remain pending.",
+      "download_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/dist/ccmixter.arch",
+      "sha256": "f7e86a0a979ca9d66e6c07dc12d3d1f753a145592a80efa3c8bb8ad68f0c0198",
+      "icon_url": "https://raw.githubusercontent.com/mjurran-zaba/VoidModules/main/icon/ccmixter.png",
+      "category": "download",
+      "tags": [
+        "ccmixter",
+        "creative-commons",
+        "cc-by",
+        "mp3",
+        "flac",
+        "experimental"
+      ],
+      "labels": [
+        "CC BY",
+        "MP3",
+        "FLAC",
+        "Experimental"
+      ],
+      "capabilities": [
+        "searchTracks",
+        "getTrackStreamUrl",
+        "getTrackMetadata",
+        "onPlaybackError"
       ],
       "downloads": 0,
       "updated_at": "2026-12-14T20:35:00Z"
