@@ -1,0 +1,41 @@
+{
+  "_notice": "Experimental, unofficial integration; not affiliated with or endorsed by ccMixter or ArtisTech Media. Search queries send the host song's title/artist to the public API. ccMixter exposes uploader-applied licenses, but this does not independently verify uploader rights. The provider-engine Media Info association is memory-only. A structured rightsAttribution snapshot is also returned with a matching stream response for hosts that support it, but the current VoidTune download flow does not consume or persist it. Do not treat this as blanket clearance or offline redistribution approval.",
+  "format": "archivetune.module",
+  "formatVersion": 1,
+  "apiVersion": 1,
+  "entry": "provider.js",
+  "runtime": "archivetune",
+  "module": {
+    "id": "moe.rukamori.provider.ccmixter",
+    "name": "ccmixter",
+    "displayName": "ccMixter (Experimental)",
+    "icon": "icon.png",
+    "version": "0.1.1",
+    "author": "VoidModules contributors",
+    "description": "Experimental ccMixter audio provider. Searches the public Query API and accepts only per-item CC BY metadata plus direct ccMixter-hosted, non-preview MP3/FLAC files. Exposes the track page and attribution (including any featured artist supplied by the API) in VoidTune Media Info only after this provider resolves that same host song to a specific upload and the metadata still matches. A matching stream response also carries a structured rightsAttribution snapshot for hosts that support completed-download persistence; the current VoidTune download flow does not consume or persist it. VoidTune's metadata providers are first-success, not field-merged, so this result can take precedence over other enrichment or be hidden by an earlier provider. Unofficial; not affiliated with or endorsed by ccMixter or ArtisTech Media. No account is used; search requests send the host song's title/artist to the public Query API. Uploader rights are not independently verified. Full offline listening requires VoidTune's explicit completed-download flow; playback cache is not a download. The selected-song Media Info association remains in provider-engine memory and offline Media Info after process restart is not guaranteed. Direct audio-byte, Range/resume, and Android offline UAT remain pending.",
+    "homepage": "https://ccmixter.org",
+    "repository": "https://github.com/mjurran-zaba/VoidModules",
+    "license": "GPL-3.0",
+    "type": [
+      "audio_provider",
+      "metadata_provider"
+    ],
+    "requiredRuntimeFeatures": [
+      "fetch@1",
+      "streamResolution@1",
+      "songContext@1"
+    ],
+    "labels": [
+      "CC BY",
+      "MP3",
+      "FLAC",
+      "Experimental"
+    ],
+    "capabilities": [
+      "searchTracks",
+      "getTrackStreamUrl",
+      "getTrackMetadata",
+      "onPlaybackError"
+    ]
+  }
+}

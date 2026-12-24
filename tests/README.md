@@ -22,7 +22,11 @@ python -m pip install quickjs==1.19.4
 python tests/quickjs_probe.py /path/to/VoidTune
 ```
 
-Reads actual `module-host.js` from the supplied checkout, substitutes native transport only, and checks success/no-result paths. Cases: LRCLIB (hit / Lyricsfile word-sync syllable / identity mismatch), BetterLyrics Canvas (video / static-only), Deezer (hit with track+album detail / title mismatch), Apple Music (iTunes search + lookup hit / title mismatch), and MusicBrainz (WS/2 recording search + lookup hit / search/detail mismatch). MusicBrainz pacing and timeout timers are shimmed without live waiting. This is a local QuickJS run, not Android UAT. Recheck installed package version if reproducing in another environment. The host checkout commit must be recorded with results. No device or real network is exercised here.
+Reads actual `module-host.js` from the supplied checkout, substitutes native transport only, and checks success/no-result paths. Cases: LRCLIB (hit / Lyricsfile word-sync syllable / identity mismatch), BetterLyrics Canvas (video / static-only), Deezer (hit with track+album detail / title mismatch), Apple Music (iTunes search + lookup hit / title mismatch), MusicBrainz (WS/2 recording search + lookup hit / search/detail mismatch), and ccMixter (search + stream resolution + main/featured-artist attribution + exact-match stream-bound `rightsAttribution` snapshot / no attribution before selection or after engine reinitialization). MusicBrainz pacing and timeout timers are shimmed without live waiting. This is a local QuickJS run, not Android UAT. Recheck installed package version if reproducing in another environment. The host checkout commit must be recorded with results. No device or real network is exercised here.
+
+## ccMixter combined UAT handoff
+
+See [`ccmixter-uat.md`](ccmixter-uat.md) for the single-session device checklist and the artifact hash. It separates same-session offline observation from the known process-restart attribution gap. No result in that handoff is marked passed until a human performs the Android checks.
 
 Opt-in live metadata probe (public catalog endpoints only, no credentials, never prints media/artwork URLs):
 
